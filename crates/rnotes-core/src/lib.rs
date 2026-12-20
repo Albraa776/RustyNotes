@@ -12,6 +12,8 @@ pub mod alarm;
 pub mod backup;
 pub mod crypto;
 pub mod error;
+pub mod keep_import;
+pub mod markdown;
 pub mod markup;
 pub mod model;
 pub mod search;
