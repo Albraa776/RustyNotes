@@ -7,6 +7,10 @@ description = "RustyNotes — a private, offline, open-source notes app for Andr
 repository = "https://github.com/Albraa776/RustyNotes"
 publish = false
 
+[[bin]]
+name = "rusty-notes"
+path = "src/main.rs"
+
 [workspace]
 members = ["crates/rnotes-core"]
 resolver = "2"

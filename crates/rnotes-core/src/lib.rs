@@ -1,12 +1,26 @@
 //! # rnotes-core
 //!
 //! Platform-independent core logic for **RustyNotes**: data model, storage,
-//! search, backup engine, crypto and Markdown handling.
+//! search, markup scanning, alarm scheduling, backup engine and vault crypto.
 //!
 //! This crate contains **no UI code** and **no Android-specific code**, so it
 //! can be unit-tested anywhere (including plain `cargo test` on Linux in CI).
 
 #![forbid(unsafe_code)]
+
+pub mod alarm;
+pub mod backup;
+pub mod crypto;
+pub mod error;
+pub mod markup;
+pub mod model;
+pub mod search;
+pub mod settings;
+pub mod store;
+pub mod templates;
+pub mod vault;
+
+pub use error::{CoreError, Result};
 
 /// Display name of the application.
 pub const APP_NAME: &str = "RustyNotes";
