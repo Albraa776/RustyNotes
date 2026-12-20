@@ -86,9 +86,7 @@ pub fn random_bytes(len: usize) -> Result<Vec<u8>> {
 /// Validate a vault PIN: ASCII digits only, between 9 and 64 digits.
 pub fn validate_pin(pin: &str) -> Result<()> {
     if !pin.chars().all(|c| c.is_ascii_digit()) {
-        return Err(CoreError::InvalidInput(
-            "vault_pin_digits_only".to_string(),
-        ));
+        return Err(CoreError::InvalidInput("vault_pin_digits_only".to_string()));
     }
     if pin.len() < MIN_PIN_DIGITS {
         return Err(CoreError::InvalidInput("vault_pin_too_short".to_string()));
@@ -242,7 +240,10 @@ mod tests {
         assert_ne!(blob.kdf.salt_b64, blob2.kdf.salt_b64);
         assert_ne!(blob.nonce_b64, blob2.nonce_b64);
         assert!(decrypt_with_pin(&blob2, "111111111", VAULT_AAD).is_err());
-        assert_eq!(decrypt_with_pin(&blob2, "222222222", VAULT_AAD).unwrap(), b"data");
+        assert_eq!(
+            decrypt_with_pin(&blob2, "222222222", VAULT_AAD).unwrap(),
+            b"data"
+        );
         // Short new PIN is rejected.
         assert!(reencrypt_with_pin(&blob, "111111111", "123", VAULT_AAD).is_err());
     }

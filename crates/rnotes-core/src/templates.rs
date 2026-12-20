@@ -107,6 +107,9 @@ mod tests {
 
     #[test]
     fn placeholders_apply() {
-        assert_eq!(apply_placeholders("يوميات — {{التاريخ}}", "2026-12-21"), "يوميات — 2026-12-21");
+        assert_eq!(
+            apply_placeholders("يوميات — {{التاريخ}}", "2026-12-21"),
+            "يوميات — 2026-12-21"
+        );
     }
 }

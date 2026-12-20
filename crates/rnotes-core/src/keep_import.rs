@@ -112,7 +112,8 @@ pub fn looks_like_keep_note(json: &str) -> bool {
     if !json.trim_start().starts_with('{') {
         return false;
     }
-    let has_timestamp = json.contains("userEditedTimestampUsec") || json.contains("createdTimestampUsec");
+    let has_timestamp =
+        json.contains("userEditedTimestampUsec") || json.contains("createdTimestampUsec");
     let has_content = json.contains("\"title\"")
         || json.contains("\"textContent\"")
         || json.contains("\"listContent\"")
@@ -191,7 +192,10 @@ pub fn parse_keep_note(json: &str, now: i64, position: f64) -> Result<Note> {
     }
     let body = body_parts.join("\n\n");
     let created = k.created_timestamp_usec.map(|u| u / 1000).unwrap_or(now);
-    let updated = k.user_edited_timestamp_usec.map(|u| u / 1000).unwrap_or(created);
+    let updated = k
+        .user_edited_timestamp_usec
+        .map(|u| u / 1000)
+        .unwrap_or(created);
 
     let mut labels: Vec<String> = Vec::new();
     for l in &k.labels {
@@ -370,13 +374,19 @@ pub fn import_keep_zip_full(zip_bytes: &[u8]) -> Result<KeepImport> {
             key = by_file.get(&fname).cloned();
         }
         let Some(key) = key else { continue };
-        let Some(bytes) = files.get(&key) else { continue };
+        let Some(bytes) = files.get(&key) else {
+            continue;
+        };
         let hash = crate::backup::blake3_hex(bytes);
         let mut meta = notes[note_idx].attachments[att_idx].clone();
         meta.hash = hash.clone();
         meta.size = bytes.len() as u64;
-        media_by_hash.entry(hash.clone()).or_insert_with(|| meta.clone());
-        bytes_by_hash.entry(hash.clone()).or_insert_with(|| bytes.clone());
+        media_by_hash
+            .entry(hash.clone())
+            .or_insert_with(|| meta.clone());
+        bytes_by_hash
+            .entry(hash.clone())
+            .or_insert_with(|| bytes.clone());
         notes[note_idx].attachments[att_idx] = meta;
     }
 
@@ -453,7 +463,8 @@ mod tests {
 
     #[test]
     fn trashed_and_archived_flags() {
-        let json = r#"{"title":"x","isTrashed":true,"isArchived":true,"userEditedTimestampUsec":5000000}"#;
+        let json =
+            r#"{"title":"x","isTrashed":true,"isArchived":true,"userEditedTimestampUsec":5000000}"#;
         let n = parse_keep_note(json, 1, 0.0).unwrap();
         assert!(n.archived);
         assert_eq!(n.trashed_at, Some(5000));

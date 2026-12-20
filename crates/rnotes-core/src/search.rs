@@ -99,8 +99,14 @@ pub fn note_matches_filter(note: &Note, filter: &NoteFilter) -> bool {
             return false;
         }
     }
-    let has_image = note.attachments.iter().any(|a| a.kind == crate::model::MediaKind::Image);
-    let has_video = note.attachments.iter().any(|a| a.kind == crate::model::MediaKind::Video);
+    let has_image = note
+        .attachments
+        .iter()
+        .any(|a| a.kind == crate::model::MediaKind::Image);
+    let has_video = note
+        .attachments
+        .iter()
+        .any(|a| a.kind == crate::model::MediaKind::Video);
     if filter.has_image && !has_image {
         return false;
     }
@@ -123,7 +129,10 @@ pub fn note_matches_filter(note: &Note, filter: &NoteFilter) -> bool {
         return false;
     }
     if let Some(target) = &filter.mentions_note {
-        if !markup::extract_note_refs(&note.body).iter().any(|r| r == target) {
+        if !markup::extract_note_refs(&note.body)
+            .iter()
+            .any(|r| r == target)
+        {
             return false;
         }
     }
@@ -229,7 +238,11 @@ pub fn search_notes<'a>(
     hits.sort_by(|a, b| {
         use std::cmp::Ordering;
         if pin_first && a.1.pinned != b.1.pinned {
-            return if a.1.pinned { Ordering::Less } else { Ordering::Greater };
+            return if a.1.pinned {
+                Ordering::Less
+            } else {
+                Ordering::Greater
+            };
         }
         if !tokens.is_empty() && a.0 != b.0 {
             return b.0.cmp(&a.0);

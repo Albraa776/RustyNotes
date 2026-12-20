@@ -150,7 +150,9 @@ impl Store {
 
     /// Load application settings (returns defaults when nothing is stored).
     pub fn load_settings(&self) -> Result<AppSettings> {
-        Ok(self.get_json::<AppSettings>(META, KEY_SETTINGS)?.unwrap_or_default())
+        Ok(self
+            .get_json::<AppSettings>(META, KEY_SETTINGS)?
+            .unwrap_or_default())
     }
 
     /// Persist application settings.
@@ -369,7 +371,11 @@ impl Store {
     pub fn all_templates(&self) -> Result<Vec<Template>> {
         let mut out = builtin_templates();
         let mut custom = self.list_custom_templates()?;
-        custom.sort_by(|a, b| a.position.cmp(&b.position).then_with(|| a.created_at.cmp(&b.created_at)));
+        custom.sort_by(|a, b| {
+            a.position
+                .cmp(&b.position)
+                .then_with(|| a.created_at.cmp(&b.created_at))
+        });
         out.extend(custom);
         Ok(out)
     }
@@ -388,7 +394,9 @@ impl Store {
     /// overwritten.
     pub fn put_template(&self, template: &Template) -> Result<()> {
         if template.builtin {
-            return Err(CoreError::InvalidInput("cannot_modify_builtin_template".to_string()));
+            return Err(CoreError::InvalidInput(
+                "cannot_modify_builtin_template".to_string(),
+            ));
         }
         self.put_json(TEMPLATES, &template.id, template)
     }
@@ -474,7 +482,10 @@ impl Store {
             // notes + alarms
             {
                 let mut t = wtx.open_table(NOTES)?;
-                let keys: Vec<String> = t.iter()?.filter_map(|i| i.ok().map(|(k, _)| k.value().to_string())).collect();
+                let keys: Vec<String> = t
+                    .iter()?
+                    .filter_map(|i| i.ok().map(|(k, _)| k.value().to_string()))
+                    .collect();
                 for k in keys {
                     t.remove(k.as_str())?;
                 }
@@ -485,7 +496,10 @@ impl Store {
             }
             {
                 let mut t = wtx.open_table(ALARMS)?;
-                let keys: Vec<String> = t.iter()?.filter_map(|i| i.ok().map(|(k, _)| k.value().to_string())).collect();
+                let keys: Vec<String> = t
+                    .iter()?
+                    .filter_map(|i| i.ok().map(|(k, _)| k.value().to_string()))
+                    .collect();
                 for k in keys {
                     t.remove(k.as_str())?;
                 }
@@ -504,7 +518,10 @@ impl Store {
             // templates
             {
                 let mut t = wtx.open_table(TEMPLATES)?;
-                let keys: Vec<String> = t.iter()?.filter_map(|i| i.ok().map(|(k, _)| k.value().to_string())).collect();
+                let keys: Vec<String> = t
+                    .iter()?
+                    .filter_map(|i| i.ok().map(|(k, _)| k.value().to_string()))
+                    .collect();
                 for k in keys {
                     t.remove(k.as_str())?;
                 }
@@ -732,7 +749,10 @@ mod tests {
         };
         store.put_template(&t).unwrap();
         assert_eq!(store.all_templates().unwrap().len(), 9);
-        assert_eq!(store.all_templates().unwrap().last().unwrap().id, "custom-1");
+        assert_eq!(
+            store.all_templates().unwrap().last().unwrap().id,
+            "custom-1"
+        );
 
         // Built-in templates cannot be modified.
         let mut builtin = builtin_templates().remove(0);
@@ -789,7 +809,9 @@ mod tests {
             created_at: now,
             updated_at: now,
         };
-        store.replace_content(&[n.clone()], None, &[tpl.clone()]).unwrap();
+        store
+            .replace_content(&[n.clone()], None, &[tpl.clone()])
+            .unwrap();
         let notes = store.list_notes().unwrap();
         assert_eq!(notes.len(), 1);
         assert_eq!(notes[0].id, n.id);

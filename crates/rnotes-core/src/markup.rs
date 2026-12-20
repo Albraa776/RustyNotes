@@ -58,7 +58,10 @@ pub fn segments(text: &str) -> Vec<Seg> {
     let mut fence: Option<(usize, u8, usize)> = None; // (start_offset, char, count)
 
     while pos < text.len() {
-        let line_end = text[pos..].find('\n').map(|i| pos + i).unwrap_or(text.len());
+        let line_end = text[pos..]
+            .find('\n')
+            .map(|i| pos + i)
+            .unwrap_or(text.len());
         let line = &text[pos..line_end];
         let trimmed = line.trim_start_matches([' ', '\t']);
         if let Some((fstart, fch, fcount)) = fence {
@@ -69,7 +72,11 @@ pub fn segments(text: &str) -> Vec<Seg> {
                     kind: SegKind::Fence,
                 });
                 fence = None;
-                text_start = if line_end < text.len() { line_end + 1 } else { line_end };
+                text_start = if line_end < text.len() {
+                    line_end + 1
+                } else {
+                    line_end
+                };
             }
         } else if let Some((fch, fcount)) = leading_fence(trimmed) {
             // Opening fence. Flush the preceding text region first.
@@ -78,7 +85,11 @@ pub fn segments(text: &str) -> Vec<Seg> {
             }
             fence = Some((pos, fch, fcount));
         }
-        pos = if line_end < text.len() { line_end + 1 } else { text.len() };
+        pos = if line_end < text.len() {
+            line_end + 1
+        } else {
+            text.len()
+        };
     }
 
     match fence {
@@ -255,7 +266,9 @@ fn classify_url(url: &str) -> (LinkKind, Option<String>) {
     let path = lower.split(['?', '#']).next().unwrap_or(&lower);
     let ext = path.rsplit('.').next().unwrap_or("");
     let kind = match ext {
-        "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "svg" | "avif" | "heic" => LinkKind::Image,
+        "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "svg" | "avif" | "heic" => {
+            LinkKind::Image
+        }
         "mp4" | "webm" | "mov" | "mkv" | "m4v" | "avi" => LinkKind::Video,
         "mp3" | "ogg" | "wav" | "m4a" | "flac" | "opus" => LinkKind::Audio,
         _ => LinkKind::Page,
@@ -326,7 +339,9 @@ pub fn extract_links(text: &str) -> Vec<LinkInfo> {
                 if prev_ok {
                     let mut end = i;
                     for (off, c) in rest.char_indices() {
-                        if c.is_whitespace() || matches!(c, '<' | '>' | '"' | '`' | '«' | '»' | '，') {
+                        if c.is_whitespace()
+                            || matches!(c, '<' | '>' | '"' | '`' | '«' | '»' | '，')
+                        {
                             break;
                         }
                         end = i + off + c.len_utf8();
@@ -334,9 +349,25 @@ pub fn extract_links(text: &str) -> Vec<LinkInfo> {
                     // Trim trailing punctuation that is likely sentence punctuation.
                     let mut candidate = &seg[i..end];
                     while let Some(last) = candidate.chars().next_back() {
-                        if matches!(last, '.' | ',' | ';' | ':' | '!' | '?' | ')' | ']' | '}' | '\'' | '…' | '،' | '؛') {
+                        if matches!(
+                            last,
+                            '.' | ','
+                                | ';'
+                                | ':'
+                                | '!'
+                                | '?'
+                                | ')'
+                                | ']'
+                                | '}'
+                                | '\''
+                                | '…'
+                                | '،'
+                                | '؛'
+                        ) {
                             // Keep ')' if there is a matching '(' inside the URL (e.g. Wikipedia).
-                            if last == ')' && candidate.matches('(').count() > candidate.matches(')').count() {
+                            if last == ')'
+                                && candidate.matches('(').count() > candidate.matches(')').count()
+                            {
                                 break;
                             }
                             candidate = &candidate[..candidate.len() - last.len_utf8()];
@@ -448,7 +479,10 @@ pub fn checklist_items(text: &str) -> Vec<ChecklistItem> {
     let mut pos = 0usize;
     let mut line_no = 0usize;
     while pos <= text.len() {
-        let line_end = text[pos..].find('\n').map(|i| pos + i).unwrap_or(text.len());
+        let line_end = text[pos..]
+            .find('\n')
+            .map(|i| pos + i)
+            .unwrap_or(text.len());
         let line = &text[pos..line_end];
         line_no += 1;
         if !in_ranges(pos, &fences) {
@@ -476,7 +510,10 @@ pub fn toggle_checklist_item(text: &str, index: usize) -> Option<String> {
     let mut pos = 0usize;
     let mut count = 0usize;
     while pos <= text.len() {
-        let line_end = text[pos..].find('\n').map(|i| pos + i).unwrap_or(text.len());
+        let line_end = text[pos..]
+            .find('\n')
+            .map(|i| pos + i)
+            .unwrap_or(text.len());
         let line = &text[pos..line_end];
         if !in_ranges(pos, &fences) && parse_task_line(line).is_some() {
             if count == index {
@@ -661,7 +698,11 @@ fn strip_block_prefix(line: &str) -> String {
     let mut s = line.trim_start();
     // Horizontal rule
     let hr: String = s.chars().filter(|c| !c.is_whitespace()).collect();
-    if hr.len() >= 3 && (hr.chars().all(|c| c == '-') || hr.chars().all(|c| c == '*') || hr.chars().all(|c| c == '_')) {
+    if hr.len() >= 3
+        && (hr.chars().all(|c| c == '-')
+            || hr.chars().all(|c| c == '*')
+            || hr.chars().all(|c| c == '_'))
+    {
         return String::new();
     }
     // Blockquote markers
@@ -685,7 +726,10 @@ fn strip_block_prefix(line: &str) -> String {
         return text;
     }
     let bytes = s.as_bytes();
-    if bytes.len() >= 2 && (bytes[0] == b'-' || bytes[0] == b'*' || bytes[0] == b'+') && (bytes[1] == b' ' || bytes[1] == b'\t') {
+    if bytes.len() >= 2
+        && (bytes[0] == b'-' || bytes[0] == b'*' || bytes[0] == b'+')
+        && (bytes[1] == b' ' || bytes[1] == b'\t')
+    {
         s = s[1..].trim_start();
     } else {
         // Ordered list: "1. " or "1) "
@@ -707,7 +751,11 @@ fn strip_block_prefix(line: &str) -> String {
         {
             return String::new();
         }
-        let joined = cells.into_iter().filter(|c| !c.is_empty()).collect::<Vec<_>>().join(" ");
+        let joined = cells
+            .into_iter()
+            .filter(|c| !c.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ");
         return strip_inline(&joined);
     }
     strip_inline(s)
@@ -837,12 +885,20 @@ mod tests {
     fn hashtags_arabic_and_latin() {
         let body = "# عنوان\nنص فيه #مهم و #عمل_اليوم و #Rust\n#مهم مرة أخرى و#123 و # ";
         let tags = extract_hashtags(body);
-        assert_eq!(tags, vec!["مهم".to_string(), "عمل_اليوم".to_string(), "rust".to_string()]);
+        assert_eq!(
+            tags,
+            vec![
+                "مهم".to_string(),
+                "عمل_اليوم".to_string(),
+                "rust".to_string()
+            ]
+        );
     }
 
     #[test]
     fn hashtags_ignored_in_code() {
-        let body = "نص #خارج\n```rust\n// #داخل_الكود\nlet x = \"#داخل\";\n```\nو `#داخل_سطري` ثم #بعد";
+        let body =
+            "نص #خارج\n```rust\n// #داخل_الكود\nlet x = \"#داخل\";\n```\nو `#داخل_سطري` ثم #بعد";
         let tags = extract_hashtags(body);
         assert_eq!(tags, vec!["خارج".to_string(), "بعد".to_string()]);
     }
@@ -870,7 +926,10 @@ mod tests {
     #[test]
     fn note_refs_extracted() {
         let body = "انظر @[خطة العمل](note:abc-123) ثم @[أخرى](note:def-456)";
-        assert_eq!(extract_note_refs(body), vec!["abc-123".to_string(), "def-456".to_string()]);
+        assert_eq!(
+            extract_note_refs(body),
+            vec!["abc-123".to_string(), "def-456".to_string()]
+        );
     }
 
     #[test]
@@ -900,7 +959,8 @@ mod tests {
 
     #[test]
     fn title_and_preview() {
-        let body = "## مرحباً **بالعالم**\n\nهذا *نص* فيه [رابط](https://example.com) و `كود`.\n- [ ] مهمة";
+        let body =
+            "## مرحباً **بالعالم**\n\nهذا *نص* فيه [رابط](https://example.com) و `كود`.\n- [ ] مهمة";
         assert_eq!(derive_title(body), "مرحباً بالعالم");
         let prev = plain_preview(body, 200);
         assert!(prev.contains("مرحباً بالعالم"));
@@ -912,7 +972,10 @@ mod tests {
     #[test]
     fn media_refs_found() {
         let body = "![\"صورة\"](rnotes://media/abc123.jpg) و @[فيديو](rnotes://media/def456.mp4)";
-        assert_eq!(media_refs_in_body(body), vec!["abc123.jpg".to_string(), "def456.mp4".to_string()]);
+        assert_eq!(
+            media_refs_in_body(body),
+            vec!["abc123.jpg".to_string(), "def456.mp4".to_string()]
+        );
     }
 
     #[test]

@@ -37,14 +37,14 @@ jobs:
           workspaces: ". -> target"
           key: test
 
-      - name: Check formatting
-        run: cargo fmt --all -- --check
-
       - name: Clippy (rnotes-core)
         run: cargo clippy -p rnotes-core --all-targets -- -D warnings
 
       - name: Unit tests (rnotes-core)
         run: cargo test -p rnotes-core
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
 
   android:
     name: Build Android APK (cloud)

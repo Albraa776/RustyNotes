@@ -64,11 +64,15 @@ pub fn next_trigger(alarm: &Alarm, now_ms: i64) -> Option<i64> {
                 None
             }
         }
-        RepeatRule::Interval { unit, every } => next_interval(anchor, *unit, (*every).max(1), now_ms),
+        RepeatRule::Interval { unit, every } => {
+            next_interval(anchor, *unit, (*every).max(1), now_ms)
+        }
         RepeatRule::Weekly { days } => next_weekly(anchor, days, now_ms),
         RepeatRule::Monthly { days } => next_monthly(anchor, days, now_ms),
         RepeatRule::LastDayOfMonth => next_monthly(anchor, &[31], now_ms),
-        RepeatRule::Yearly { month, day } => next_yearly(anchor, *month as u32, *day as u32, now_ms),
+        RepeatRule::Yearly { month, day } => {
+            next_yearly(anchor, *month as u32, *day as u32, now_ms)
+        }
     }
 }
 
@@ -105,7 +109,8 @@ fn next_interval(anchor: i64, unit: RepeatUnit, every: u32, now_ms: i64) -> Opti
             let mut steps: u64 = 0;
             if now_local > anchor_naive {
                 let years_diff = (now_local.year() - anchor_naive.year()).max(0) as u64;
-                let months_diff = years_diff * 12 + (now_local.month() as i64 - anchor_naive.month() as i64).max(0) as u64;
+                let months_diff = years_diff * 12
+                    + (now_local.month() as i64 - anchor_naive.month() as i64).max(0) as u64;
                 let per = (months_per_step * every) as u64;
                 steps = (months_diff / per).saturating_sub(1);
             }
@@ -251,7 +256,13 @@ mod tests {
     use crate::model::{Alarm, RepeatRule, RepeatUnit};
 
     fn local_ms_of(y: i32, m: u32, d: u32, h: u32, min: u32) -> i64 {
-        ms_from_local(NaiveDate::from_ymd_opt(y, m, d).unwrap().and_hms_opt(h, min, 0).unwrap()).unwrap()
+        ms_from_local(
+            NaiveDate::from_ymd_opt(y, m, d)
+                .unwrap()
+                .and_hms_opt(h, min, 0)
+                .unwrap(),
+        )
+        .unwrap()
     }
 
     fn base_alarm(anchor: i64, repeat: RepeatRule) -> Alarm {
@@ -320,7 +331,10 @@ mod tests {
         assert_eq!(next_trigger(&a, now), Some(local_ms_of(2030, 1, 11, 7, 30)));
         // On Thursday evening the next is Friday.
         let now2 = local_ms_of(2030, 1, 10, 22, 0);
-        assert_eq!(next_trigger(&a, now2), Some(local_ms_of(2030, 1, 11, 7, 30)));
+        assert_eq!(
+            next_trigger(&a, now2),
+            Some(local_ms_of(2030, 1, 11, 7, 30))
+        );
     }
 
     #[test]
@@ -330,7 +344,10 @@ mod tests {
         let now = local_ms_of(2030, 2, 1, 0, 0);
         // February 2030 has 28 days.
         assert_eq!(next_trigger(&a, now), Some(local_ms_of(2030, 2, 28, 10, 0)));
-        assert_eq!(next_trigger(&a, anchor), Some(local_ms_of(2030, 2, 28, 10, 0)));
+        assert_eq!(
+            next_trigger(&a, anchor),
+            Some(local_ms_of(2030, 2, 28, 10, 0))
+        );
     }
 
     #[test]

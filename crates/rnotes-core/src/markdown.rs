@@ -159,7 +159,9 @@ fn render_text(text: &str, in_link: bool) -> String {
                 if prev_ok {
                     let mut end = i;
                     for (off, c) in rest.char_indices() {
-                        if c.is_whitespace() || matches!(c, '<' | '>' | '"' | '`' | '«' | '»' | '\u{060C}') {
+                        if c.is_whitespace()
+                            || matches!(c, '<' | '>' | '"' | '`' | '«' | '»' | '\u{060C}')
+                        {
                             break;
                         }
                         end = i + off + c.len_utf8();
@@ -167,8 +169,25 @@ fn render_text(text: &str, in_link: bool) -> String {
                     let mut cand_end = end;
                     while cand_end > i {
                         let last = text[i..cand_end].chars().next_back().unwrap();
-                        if matches!(last, '.' | ',' | ';' | ':' | '!' | '?' | ')' | ']' | '}' | '\'' | '…' | '،' | '؛') {
-                            if last == ')' && text[i..cand_end].matches('(').count() > text[i..cand_end].matches(')').count() {
+                        if matches!(
+                            last,
+                            '.' | ','
+                                | ';'
+                                | ':'
+                                | '!'
+                                | '?'
+                                | ')'
+                                | ']'
+                                | '}'
+                                | '\''
+                                | '…'
+                                | '،'
+                                | '؛'
+                        ) {
+                            if last == ')'
+                                && text[i..cand_end].matches('(').count()
+                                    > text[i..cand_end].matches(')').count()
+                            {
                                 break;
                             }
                             cand_end -= last.len_utf8();
@@ -195,7 +214,9 @@ fn render_text(text: &str, in_link: bool) -> String {
             let (byte_idx, c) = chars[k];
             if c == '#' {
                 // Already part of a URL span?
-                let in_url = spans.iter().any(|s| matches!(s, Span::Url(a, b) if byte_idx >= *a && byte_idx < *b));
+                let in_url = spans
+                    .iter()
+                    .any(|s| matches!(s, Span::Url(a, b) if byte_idx >= *a && byte_idx < *b));
                 let prev_ok = if k == 0 {
                     true
                 } else {
@@ -209,7 +230,11 @@ fn render_text(text: &str, in_link: bool) -> String {
                     }
                     let tag: String = chars[k + 1..j].iter().map(|(_, ch)| *ch).collect();
                     if !tag.is_empty() && tag.chars().any(|ch| ch.is_alphabetic()) {
-                        let end_byte = if j < chars.len() { chars[j].0 } else { text.len() };
+                        let end_byte = if j < chars.len() {
+                            chars[j].0
+                        } else {
+                            text.len()
+                        };
                         spans.push(Span::Tag(byte_idx, end_byte));
                         k = j;
                         continue;
@@ -324,7 +349,9 @@ pub fn render_markdown(source: &str, code_theme: CodeTheme, media: &dyn MediaRes
                 Tag::BlockQuote(_) => out.push_str("<blockquote>"),
                 Tag::CodeBlock(kind) => {
                     let lang = match kind {
-                        CodeBlockKind::Fenced(info) => info.split_whitespace().next().unwrap_or("").to_string(),
+                        CodeBlockKind::Fenced(info) => {
+                            info.split_whitespace().next().unwrap_or("").to_string()
+                        }
                         CodeBlockKind::Indented => String::new(),
                     };
                     code_block = Some((lang, String::new()));
@@ -339,7 +366,9 @@ pub fn render_markdown(source: &str, code_theme: CodeTheme, media: &dyn MediaRes
                         out.push_str("<li>");
                     }
                 }
-                Tag::Table(_) => out.push_str("<div class=\"md-table-wrap\"><table class=\"md-table\">"),
+                Tag::Table(_) => {
+                    out.push_str("<div class=\"md-table-wrap\"><table class=\"md-table\">")
+                }
                 Tag::TableHead => {
                     in_table_head = true;
                     out.push_str("<thead><tr>");
@@ -363,7 +392,10 @@ pub fn render_markdown(source: &str, code_theme: CodeTheme, media: &dyn MediaRes
                             escape_attr(note_id)
                         ));
                         in_link += 1;
-                    } else if dest.starts_with("http://") || dest.starts_with("https://") || dest.starts_with("mailto:") {
+                    } else if dest.starts_with("http://")
+                        || dest.starts_with("https://")
+                        || dest.starts_with("mailto:")
+                    {
                         out.push_str(&format!(
                             "<a class=\"rn-link\" href=\"{}\" target=\"_blank\" rel=\"noopener noreferrer\">",
                             escape_attr(dest)
@@ -441,7 +473,11 @@ pub fn render_markdown(source: &str, code_theme: CodeTheme, media: &dyn MediaRes
 fn render_code_block(code: &str, lang: &str, theme: CodeTheme) -> String {
     // Task checkboxes in Markdown source are not parsed inside code; nothing to do.
     let trimmed_lang = lang.trim();
-    let display_lang = if trimmed_lang.is_empty() { "نص" } else { trimmed_lang };
+    let display_lang = if trimmed_lang.is_empty() {
+        "نص"
+    } else {
+        trimmed_lang
+    };
     let highlighted = highlight_code(code, trimmed_lang, theme);
     format!(
         "<div class=\"code-card\"><div class=\"code-head\"><span class=\"code-lang\">{}</span><button type=\"button\" class=\"code-copy\" data-copy-code=\"1\">نسخ</button></div><pre class=\"code-body\" data-lang=\"{}\"><code>{}</code></pre></div>",
@@ -502,7 +538,11 @@ mod tests {
 
     #[test]
     fn basic_formatting() {
-        let html = render_markdown("# عنوان\n\nنص **عريض** و *مائل* و ~~محذوف~~", CodeTheme::Dark, &NoMedia);
+        let html = render_markdown(
+            "# عنوان\n\nنص **عريض** و *مائل* و ~~محذوف~~",
+            CodeTheme::Dark,
+            &NoMedia,
+        );
         assert!(html.contains("<h1 class=\"md-h\">عنوان</h1>"));
         assert!(html.contains("<strong>عريض</strong>"));
         assert!(html.contains("<em>مائل</em>"));
@@ -525,7 +565,8 @@ mod tests {
 
     #[test]
     fn code_blocks_are_protected_and_escaped() {
-        let src = "```rust\nfn main() { let x = \"<b>**not bold**</b>\"; println!(\"#tag\"); }\n```";
+        let src =
+            "```rust\nfn main() { let x = \"<b>**not bold**</b>\"; println!(\"#tag\"); }\n```";
         let html = render_markdown(src, CodeTheme::Dark, &NoMedia);
         assert!(html.contains("code-card"));
         assert!(html.contains("data-lang=\"rust\""));
@@ -538,7 +579,11 @@ mod tests {
 
     #[test]
     fn unknown_language_falls_back_to_escaped_text() {
-        let html = render_markdown("```unknownlang\nlet a = 1 < 2 && 3 > 2;\n```", CodeTheme::Dark, &NoMedia);
+        let html = render_markdown(
+            "```unknownlang\nlet a = 1 < 2 && 3 > 2;\n```",
+            CodeTheme::Dark,
+            &NoMedia,
+        );
         assert!(html.contains("1 &lt; 2 &amp;&amp; 3 &gt; 2"));
     }
 
@@ -557,7 +602,11 @@ mod tests {
 
     #[test]
     fn raw_html_is_escaped_not_passed_through() {
-        let html = render_markdown("<script>alert(1)</script>\n\n<b>hi</b>", CodeTheme::Dark, &NoMedia);
+        let html = render_markdown(
+            "<script>alert(1)</script>\n\n<b>hi</b>",
+            CodeTheme::Dark,
+            &NoMedia,
+        );
         assert!(!html.contains("<script>"));
         assert!(!html.contains("<b>hi</b>"));
         assert!(html.contains("&lt;script&gt;"));
@@ -566,13 +615,21 @@ mod tests {
     #[test]
     fn media_embeds_resolve() {
         let mut map = HashMap::new();
-        map.insert("abc.jpg".to_string(), (MediaKind::Image, "data:image/jpeg;base64,AAA".to_string()));
-        map.insert("vid.mp4".to_string(), (MediaKind::Video, "http://127.0.0.1:9/v.mp4".to_string()));
+        map.insert(
+            "abc.jpg".to_string(),
+            (MediaKind::Image, "data:image/jpeg;base64,AAA".to_string()),
+        );
+        map.insert(
+            "vid.mp4".to_string(),
+            (MediaKind::Video, "http://127.0.0.1:9/v.mp4".to_string()),
+        );
         let resolver = TestMedia(map);
         let src = "![صورة](rnotes://media/abc.jpg)\n\n![فيديو](rnotes://media/vid.mp4)\n\n![x](rnotes://media/missing.png)";
         let html = render_markdown(src, CodeTheme::Dark, &resolver);
         assert!(html.contains("<img class=\"md-img\" src=\"data:image/jpeg;base64,AAA\""));
-        assert!(html.contains("<video controls preload=\"metadata\" playsinline src=\"http://127.0.0.1:9/v.mp4\">"));
+        assert!(html.contains(
+            "<video controls preload=\"metadata\" playsinline src=\"http://127.0.0.1:9/v.mp4\">"
+        ));
         assert!(html.contains("md-media-missing"));
     }
 
@@ -587,7 +644,11 @@ mod tests {
 
     #[test]
     fn external_images_become_links() {
-        let html = render_markdown("![alt](https://example.com/pic.png)", CodeTheme::Dark, &NoMedia);
+        let html = render_markdown(
+            "![alt](https://example.com/pic.png)",
+            CodeTheme::Dark,
+            &NoMedia,
+        );
         assert!(html.contains("md-img-link"));
         assert!(!html.contains("<img"));
     }

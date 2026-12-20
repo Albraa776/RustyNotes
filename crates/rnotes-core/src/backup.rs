@@ -82,7 +82,10 @@ impl SnapshotKind {
     pub fn is_auto(self) -> bool {
         matches!(
             self,
-            SnapshotKind::Daily | SnapshotKind::Weekly | SnapshotKind::Monthly | SnapshotKind::Yearly
+            SnapshotKind::Daily
+                | SnapshotKind::Weekly
+                | SnapshotKind::Monthly
+                | SnapshotKind::Yearly
         )
     }
 }
@@ -253,7 +256,11 @@ pub fn encode_snapshot(
         .map_err(|e| CoreError::Backup(format!("compress: {e}")))?;
     let checksum = blake3_hex(&compressed);
 
-    let archived = payload.notes.iter().filter(|n| n.archived && !n.is_trashed()).count() as u32;
+    let archived = payload
+        .notes
+        .iter()
+        .filter(|n| n.archived && !n.is_trashed())
+        .count() as u32;
     let trashed = payload.notes.iter().filter(|n| n.is_trashed()).count() as u32;
     let header = SnapshotHeader {
         format: SNAPSHOT_FORMAT,
@@ -540,7 +547,11 @@ pub fn plan_retention(entries: &[RetentionEntry], settings: &BackupSettings) -> 
         };
         let mut of_kind: Vec<&RetentionEntry> = entries.iter().filter(|e| e.kind == kind).collect();
         // Newest first.
-        of_kind.sort_by(|a, b| b.created_at.cmp(&a.created_at).then_with(|| b.id.cmp(&a.id)));
+        of_kind.sort_by(|a, b| {
+            b.created_at
+                .cmp(&a.created_at)
+                .then_with(|| b.id.cmp(&a.id))
+        });
         for e in of_kind.into_iter().skip(limit) {
             to_delete.push(e.id.clone());
         }
@@ -698,7 +709,10 @@ mod tests {
 
     fn local_ms(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> i64 {
         crate::alarm::ms_from_local(
-            NaiveDate::from_ymd_opt(y, mo, d).unwrap().and_hms_opt(h, mi, 0).unwrap(),
+            NaiveDate::from_ymd_opt(y, mo, d)
+                .unwrap()
+                .and_hms_opt(h, mi, 0)
+                .unwrap(),
         )
         .unwrap()
     }
@@ -719,7 +733,8 @@ mod tests {
             duration_ms: None,
             added_at: 1,
         });
-        n1.alarms.push(Alarm::once("n1", local_ms(2030, 1, 1, 8, 0)));
+        n1.alarms
+            .push(Alarm::once("n1", local_ms(2030, 1, 1, 8, 0)));
         let mut n2 = Note::new(2000, 1.0);
         n2.id = "n2".into();
         n2.archived = true;
@@ -748,7 +763,10 @@ mod tests {
         let now = local_ms(2026, 12, 20, 14, 32);
         let id = make_snapshot_id(SnapshotKind::Daily, now);
         assert_eq!(id, "2026-12-20_1432_daily");
-        assert_eq!(make_snapshot_id(SnapshotKind::Yearly, now), "2026-12-20_1432_yearly");
+        assert_eq!(
+            make_snapshot_id(SnapshotKind::Yearly, now),
+            "2026-12-20_1432_yearly"
+        );
     }
 
     #[test]
@@ -807,7 +825,8 @@ mod tests {
     #[test]
     fn tampering_truncation_and_garbage_are_detected() {
         let payload = sample_payload();
-        let bytes = encode_snapshot("id", SnapshotKind::Manual, 1, "v", "d", &payload, None).unwrap();
+        let bytes =
+            encode_snapshot("id", SnapshotKind::Manual, 1, "v", "d", &payload, None).unwrap();
 
         // Tamper with a payload byte.
         let mut bad = bytes.clone();
@@ -872,8 +891,26 @@ mod tests {
     fn files_listing_and_unique_ids() {
         let dir = tempfile::tempdir().unwrap();
         let payload = sample_payload();
-        let a = encode_snapshot("2026-12-20_1000_daily", SnapshotKind::Daily, 100, "v", "d", &payload, None).unwrap();
-        let b = encode_snapshot("2026-12-21_1000_daily", SnapshotKind::Daily, 200, "v", "d", &payload, None).unwrap();
+        let a = encode_snapshot(
+            "2026-12-20_1000_daily",
+            SnapshotKind::Daily,
+            100,
+            "v",
+            "d",
+            &payload,
+            None,
+        )
+        .unwrap();
+        let b = encode_snapshot(
+            "2026-12-21_1000_daily",
+            SnapshotKind::Daily,
+            200,
+            "v",
+            "d",
+            &payload,
+            None,
+        )
+        .unwrap();
         write_snapshot_file(dir.path(), "2026-12-20_1000_daily.rnotes", &a).unwrap();
         write_snapshot_file(dir.path(), "2026-12-21_1000_daily.rnotes", &b).unwrap();
         std::fs::write(dir.path().join("notes.txt"), b"ignore me").unwrap();
@@ -886,7 +923,10 @@ mod tests {
         assert_eq!(data.payload, payload);
 
         let base = "2026-12-21_1000_daily";
-        assert_eq!(unique_snapshot_id(dir.path(), base), "2026-12-21_1000_daily_2");
+        assert_eq!(
+            unique_snapshot_id(dir.path(), base),
+            "2026-12-21_1000_daily_2"
+        );
     }
 
     #[test]
@@ -936,12 +976,24 @@ mod tests {
         // Daily at 02:30 — at 01:00 the latest due slot is yesterday 02:30.
         s.frequency = BackupFrequency::Daily;
         let now = local_ms(2026, 12, 21, 1, 0);
-        assert_eq!(latest_due_slot(BackupFrequency::Daily, &s, now), Some(local_ms(2026, 12, 20, 2, 30)));
-        assert_eq!(next_slot(BackupFrequency::Daily, &s, now), Some(local_ms(2026, 12, 21, 2, 30)));
+        assert_eq!(
+            latest_due_slot(BackupFrequency::Daily, &s, now),
+            Some(local_ms(2026, 12, 20, 2, 30))
+        );
+        assert_eq!(
+            next_slot(BackupFrequency::Daily, &s, now),
+            Some(local_ms(2026, 12, 21, 2, 30))
+        );
         // At 03:00 the latest slot is today 02:30.
         let now2 = local_ms(2026, 12, 21, 3, 0);
-        assert_eq!(latest_due_slot(BackupFrequency::Daily, &s, now2), Some(local_ms(2026, 12, 21, 2, 30)));
-        assert_eq!(next_slot(BackupFrequency::Daily, &s, now2), Some(local_ms(2026, 12, 22, 2, 30)));
+        assert_eq!(
+            latest_due_slot(BackupFrequency::Daily, &s, now2),
+            Some(local_ms(2026, 12, 21, 2, 30))
+        );
+        assert_eq!(
+            next_slot(BackupFrequency::Daily, &s, now2),
+            Some(local_ms(2026, 12, 22, 2, 30))
+        );
 
         // Due logic.
         s.last_auto_at = None;
@@ -954,23 +1006,38 @@ mod tests {
         s.frequency = BackupFrequency::Weekly;
         s.weekday = 4;
         let wed = local_ms(2026, 12, 23, 12, 0);
-        assert_eq!(next_slot(BackupFrequency::Weekly, &s, wed), Some(local_ms(2026, 12, 25, 2, 30)));
-        assert_eq!(latest_due_slot(BackupFrequency::Weekly, &s, wed), Some(local_ms(2026, 12, 18, 2, 30)));
+        assert_eq!(
+            next_slot(BackupFrequency::Weekly, &s, wed),
+            Some(local_ms(2026, 12, 25, 2, 30))
+        );
+        assert_eq!(
+            latest_due_slot(BackupFrequency::Weekly, &s, wed),
+            Some(local_ms(2026, 12, 18, 2, 30))
+        );
 
         // Monthly on day 31 at 02:30, February 2027 has 28 days.
         s.frequency = BackupFrequency::Monthly;
         s.day_of_month = 31;
         let feb = local_ms(2027, 2, 10, 12, 0);
-        assert_eq!(next_slot(BackupFrequency::Monthly, &s, feb), Some(local_ms(2027, 2, 28, 2, 30)));
+        assert_eq!(
+            next_slot(BackupFrequency::Monthly, &s, feb),
+            Some(local_ms(2027, 2, 28, 2, 30))
+        );
 
         // Yearly on March 15.
         s.frequency = BackupFrequency::Yearly;
         s.month = 3;
         s.month_day = 15;
         let nov = local_ms(2026, 11, 1, 0, 0);
-        assert_eq!(next_slot(BackupFrequency::Yearly, &s, nov), Some(local_ms(2027, 3, 15, 2, 30)));
+        assert_eq!(
+            next_slot(BackupFrequency::Yearly, &s, nov),
+            Some(local_ms(2027, 3, 15, 2, 30))
+        );
         let dec = local_ms(2027, 3, 15, 3, 0);
-        assert_eq!(latest_due_slot(BackupFrequency::Yearly, &s, dec), Some(local_ms(2027, 3, 15, 2, 30)));
+        assert_eq!(
+            latest_due_slot(BackupFrequency::Yearly, &s, dec),
+            Some(local_ms(2027, 3, 15, 2, 30))
+        );
 
         // Off / disabled never due.
         s.frequency = BackupFrequency::Off;
@@ -981,7 +1048,10 @@ mod tests {
 
         // silence unused import warning in some cfgs
         let _ = Local.timestamp_opt(0, 0);
-        assert_eq!(kind_for_frequency(BackupFrequency::Monthly), Some(SnapshotKind::Monthly));
+        assert_eq!(
+            kind_for_frequency(BackupFrequency::Monthly),
+            Some(SnapshotKind::Monthly)
+        );
         assert_eq!(kind_for_frequency(BackupFrequency::Off), None);
     }
 }
