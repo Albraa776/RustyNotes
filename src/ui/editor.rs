@@ -922,10 +922,14 @@ fn SoundChip(label: String, active: bool, sound: AlarmSound) -> Element {
     } else {
         "chip chip-btn"
     };
+    let sound_click = sound.clone();
     rsx! {
         button {
             class: "{cls}",
-            onclick: move |_| update_draft(app, move |d| d.sound = sound.clone()),
+            onclick: move |_| {
+                let s = sound_click.clone();
+                update_draft(app, move |d| d.sound = s);
+            },
             "{label}"
         }
     }
@@ -1104,6 +1108,7 @@ pub fn EditorMenuSheet() -> Element {
     let id_zip = note.id.clone();
     let id_vault = note.id.clone();
     let id_trash = note.id.clone();
+    let id_vault_del = note.id.clone();
     let md = storage::note_to_markdown(&note, false, "");
     let title = note.display_title();
     let tpl_name = if title.trim().is_empty() {
@@ -1223,7 +1228,7 @@ pub fn EditorMenuSheet() -> Element {
                         class: "sheet-row danger",
                         onclick: move |_| {
                             state::close_editor(app);
-                            state::delete_vault_note(app, &id);
+                            state::delete_vault_note(app, &id_vault_del);
                             state::toast(app, "حُذفت الملاحظة من الخزنة");
                         },
                         Icon { name: "trash", size: 20 }

@@ -228,8 +228,9 @@ fn Root() -> Element {
     let sheet = app.sheet();
     let lightbox_src = app.lightbox();
     let onboarding = !settings.onboarding_done;
-    let toast_pair = app.toast();
-    let toast_msg = toast_pair.map(|(m, _)| m).unwrap_or_default();
+    let toast_msg = app.toast().map(|(m, _)| m);
+    let show_toast = toast_msg.is_some();
+    let toast_text = toast_msg.unwrap_or_default();
     let show_nav = !onboarding && !editor_open && !preview_open;
     let template_edit_open = app.template_edit().is_some();
 
@@ -273,8 +274,8 @@ fn Root() -> Element {
             if let Some(src) = lightbox_src {
                 Lightbox { src }
             }
-            if toast_pair.is_some() {
-                div { class: "toast", "{toast_msg}" }
+            if show_toast {
+                div { class: "toast", "{toast_text}" }
             }
         }
     }

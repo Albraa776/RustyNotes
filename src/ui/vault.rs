@@ -125,8 +125,8 @@ fn attempt_unlock(app: App, mut pin: Signal<String>, mut error: Signal<String>) 
 fn VaultLocked() -> Element {
     let mut app = use_context::<App>();
     let _tick = app.tick();
-    let pin = use_signal(String::new);
-    let error = use_signal(String::new);
+    let mut pin = use_signal(String::new);
+    let mut error = use_signal(String::new);
     let _ = app.vault_unlock_prompt(); // reactive dependency
     let err = error();
     let bio = state::biometric_available();

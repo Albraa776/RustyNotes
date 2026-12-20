@@ -34,7 +34,7 @@ pub fn target_note(app: App) -> Option<(rnotes_core::model::Note, bool, bool)> {
 }
 
 /// Apply a mutation to the targeted note (editor draft or stored note).
-pub fn with_target_note(app: App, f: impl FnOnce(&mut rnotes_core::model::Note)) {
+pub fn with_target_note(mut app: App, f: impl FnOnce(&mut rnotes_core::model::Note)) {
     if app.editor().is_some() {
         state::editor_update(app, f);
         state::save_editor(app);
@@ -803,8 +803,7 @@ pub fn NoteActionsSheet() -> Element {
     }
 }
 
-/// Kept for future use.
-#[allow(dead_code)]
-pub fn noop_sheet_close(app: App) {
+/// Closes any open sheet.
+pub fn close_sheet(mut app: App) {
     app.sheet.set(Sheet::None);
 }

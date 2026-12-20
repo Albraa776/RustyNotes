@@ -393,11 +393,13 @@ pub fn import_media(path: &Path, display_name: &str) -> Result<MediaRef> {
         return Err(CoreError::InvalidInput("empty_file".to_string()));
     }
     let hash = blake3_hex(&bytes);
-    let ext = ext_of(if display_name.contains('.') {
+    let path_lossy = path.to_string_lossy().to_string();
+    let name_for_ext: &str = if display_name.contains('.') {
         display_name
     } else {
-        &path.to_string_lossy()
-    });
+        &path_lossy
+    };
+    let ext = ext_of(name_for_ext);
     let mut m = MediaRef {
         hash: hash.clone(),
         ext: ext.clone(),
