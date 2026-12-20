@@ -4642,8 +4642,15 @@ dependencies = [
 name = "rnotes-app"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
+ "chrono",
  "dioxus",
+ "image",
+ "jni 0.21.1",
  "rnotes-core",
+ "serde",
+ "serde_json",
+ "zip",
 ]
 
 [[package]]

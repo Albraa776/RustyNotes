@@ -55,7 +55,8 @@ pub enum Sheet {
     Attachments,
     ExportNote,
     BackupExport,
-    BackupOptions,
+    NoteActions,
+    VaultMenu,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -122,6 +123,9 @@ pub struct App {
     pub booted: Signal<bool>,
     pub importing: Signal<bool>,
     pub lightbox: Signal<Option<String>>,
+    pub system_dark: Signal<bool>,
+    /// Note targeted by action sheets opened from a card: (note id, is_vault).
+    pub action_note: Signal<Option<(String, bool)>>,
 }
 
 impl App {
@@ -152,6 +156,8 @@ impl App {
             booted: Signal::new(false),
             importing: Signal::new(false),
             lightbox: Signal::new(None),
+            system_dark: Signal::new(true),
+            action_note: Signal::new(None),
         }
     }
 }
