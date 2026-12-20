@@ -1,0 +1,23 @@
+[application]
+name = "RustyNotes"
+
+[bundle]
+identifier = "io.github.albraa776.rustynotes"
+publisher = "Albraa776"
+category = "Productivity"
+short_description = "Private, offline notes with a rich editor, vault and smart backups."
+long_description = """
+RustyNotes is a private, offline-first notes app for Android written in Rust.
+It features a Markdown rich editor with code protection, a password-protected
+vault, per-note alarms, local image/video attachments, smart automatic backups
+and a fully open-source (GPL-3.0) codebase.
+"""
+
+[web.app]
+title = "RustyNotes"
+
+[android]
+identifier = "io.github.albraa776.rustynotes"
+min_sdk = 24
+target_sdk = 36
+compile_sdk = 36

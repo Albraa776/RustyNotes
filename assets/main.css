@@ -1,0 +1,149 @@
+/* RustyNotes — base styles (Phase 0 skeleton) */
+
+:root {
+  --bg: #0b0f14;
+  --bg-2: #10161e;
+  --text: #f3f6fa;
+  --muted: #9aa7b8;
+  --accent: #ffb74d;
+  --accent-2: #ff8a65;
+  --card: rgba(255, 255, 255, 0.06);
+  --card-border: rgba(255, 255, 255, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "IBM Plex Sans Arabic", "Noto Kufi Arabic", "Segoe UI", Tahoma,
+    system-ui, -apple-system, sans-serif;
+  overscroll-behavior: none;
+}
+
+.splash {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 100% 0%, #16212e 0%, transparent 60%),
+    radial-gradient(120% 90% at 0% 100%, #1a1410 0%, transparent 55%),
+    var(--bg);
+  padding: 24px;
+}
+
+.splash-orb {
+  position: absolute;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.splash-orb-a {
+  background: radial-gradient(circle, var(--accent) 0%, transparent 65%);
+  top: -90px;
+  inset-inline-start: -80px;
+  animation: float-a 9s ease-in-out infinite alternate;
+}
+
+.splash-orb-b {
+  background: radial-gradient(circle, #4fc3f7 0%, transparent 65%);
+  bottom: -110px;
+  inset-inline-end: -90px;
+  animation: float-b 11s ease-in-out infinite alternate;
+}
+
+@keyframes float-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(40px, 30px, 0) scale(1.12);
+  }
+}
+
+@keyframes float-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.05);
+  }
+  to {
+    transform: translate3d(-36px, -24px, 0) scale(0.95);
+  }
+}
+
+.splash-card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 380px);
+  padding: 36px 28px 28px;
+  border-radius: 32px;
+  text-align: center;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+.splash-logo {
+  width: 86px;
+  height: 86px;
+  margin: 0 auto 18px;
+  border-radius: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 46px;
+  font-weight: 800;
+  color: #1b1203;
+  background: linear-gradient(135deg, #ffd180 0%, var(--accent) 45%, var(--accent-2) 100%);
+  box-shadow:
+    0 14px 30px rgba(255, 138, 101, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.splash-title {
+  margin: 0 0 8px;
+  font-size: 32px;
+  letter-spacing: 0.3px;
+  font-weight: 800;
+}
+
+.splash-tagline {
+  margin: 0 0 6px;
+  font-size: 17px;
+  color: var(--text);
+  opacity: 0.92;
+}
+
+.splash-sub {
+  margin: 0 0 20px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.splash-version {
+  display: inline-block;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--accent);
+  background: rgba(255, 183, 77, 0.12);
+  border: 1px solid rgba(255, 183, 77, 0.35);
+}

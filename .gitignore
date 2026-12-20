@@ -1,0 +1,17 @@
+# Build outputs
+/target
+/dist
+/.dioxus
+
+# Signing material — never commit keystores or credentials
+/android-signing
+*.jks
+*.keystore
+*.p12
+
+# IDE / OS noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
