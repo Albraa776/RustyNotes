@@ -19,7 +19,7 @@ use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-use chrono::{Datelike, NaiveDate, NaiveTime};
+use chrono::{Datelike, NaiveDate, NaiveTime, Timelike};
 use flate2::read::DeflateDecoder;
 use flate2::write::DeflateEncoder;
 use flate2::Compression;
@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 use crate::alarm::{local_from_ms, ms_from_local};
 use crate::crypto::EncryptedBlob;
 use crate::error::{CoreError, Result};
-use crate::model::{MediaKind, MediaRef, Note};
+use crate::model::{MediaRef, Note};
 use crate::settings::{BackupFrequency, BackupSettings};
 
 /// Magic bytes at the start of every `.rnotes` snapshot file.
@@ -704,7 +704,7 @@ pub fn is_backup_due(s: &BackupSettings, now_ms: i64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Alarm, MediaRef};
+    use crate::model::{Alarm, MediaKind, MediaRef};
     use chrono::TimeZone;
 
     fn local_ms(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> i64 {

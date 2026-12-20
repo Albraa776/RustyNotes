@@ -4,8 +4,8 @@
 //! fire at the wall-clock time the user picked, even across DST changes.
 
 use chrono::{
-    DateTime, Datelike, Duration, Local, LocalResult, Months, NaiveDate, NaiveDateTime, NaiveTime,
-    TimeZone, Timelike,
+    DateTime, Datelike, Local, LocalResult, Months, NaiveDate, NaiveDateTime, NaiveTime, TimeZone,
+    Timelike,
 };
 use serde::{Deserialize, Serialize};
 
@@ -103,20 +103,20 @@ fn next_interval(anchor: i64, unit: RepeatUnit, every: u32, now_ms: i64) -> Opti
             let anchor_local = local_from_ms(anchor);
             let anchor_naive = anchor_local.naive_local();
             let months_per_step = if unit == RepeatUnit::Year { 12 } else { 1 };
-            let step_months = Months::new(months_per_step * every);
-            // Estimate where to start to avoid walking years of history.
+            let step = months_per_step * every; // months per step
             let now_local = local_from_ms(now_ms).naive_local();
             let mut steps: u64 = 0;
             if now_local > anchor_naive {
                 let years_diff = (now_local.year() - anchor_naive.year()).max(0) as u64;
                 let months_diff = years_diff * 12
                     + (now_local.month() as i64 - anchor_naive.month() as i64).max(0) as u64;
-                let per = (months_per_step * every) as u64;
+                let per = step as u64;
                 steps = (months_diff / per).saturating_sub(1);
             }
             let mut candidate_naive = anchor_naive;
             if steps > 0 {
-                candidate_naive = candidate_naive.checked_add_months(step_months * steps as u32)?;
+                let total = (steps.saturating_mul(step as u64)).min(u32::MAX as u64) as u32;
+                candidate_naive = candidate_naive.checked_add_months(Months::new(total))?;
             }
             for _ in 0..100_000 {
                 if let Some(ms) = ms_from_local(candidate_naive) {
@@ -124,7 +124,7 @@ fn next_interval(anchor: i64, unit: RepeatUnit, every: u32, now_ms: i64) -> Opti
                         return Some(ms);
                     }
                 }
-                candidate_naive = candidate_naive.checked_add_months(step_months)?;
+                candidate_naive = candidate_naive.checked_add_months(Months::new(step))?;
             }
             None
         }

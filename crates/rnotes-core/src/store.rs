@@ -107,7 +107,11 @@ impl Store {
     fn get_raw(&self, table: BytesTable, key: &str) -> Result<Option<Vec<u8>>> {
         let rtx = self.db.begin_read()?;
         let t = rtx.open_table(table)?;
-        Ok(t.get(key)?.map(|v| v.value().to_vec()))
+        let out = match t.get(key)? {
+            Some(v) => Some(v.value().to_vec()),
+            None => None,
+        };
+        Ok(out)
     }
 
     fn remove_raw(&self, table: BytesTable, key: &str) -> Result<bool> {

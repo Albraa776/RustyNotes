@@ -203,7 +203,6 @@ pub fn score_note(note: &Note, tokens: &[String]) -> Option<i64> {
 
 /// Compare two notes by the given sort mode (without pins/search score).
 pub fn cmp_notes(a: &Note, b: &Note, sort: SortMode) -> std::cmp::Ordering {
-    use std::cmp::Ordering;
     match sort {
         SortMode::UpdatedDesc => b.updated_at.cmp(&a.updated_at),
         SortMode::UpdatedAsc => a.updated_at.cmp(&b.updated_at),
