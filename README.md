@@ -7,6 +7,7 @@
 [![Android CI](https://github.com/Albraa776/RustyNotes/actions/workflows/android.yml/badge.svg)](https://github.com/Albraa776/RustyNotes/actions/workflows/android.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/Android-7.0%2B%20(API%2024%2B)-3ddc84?logo=android&logoColor=white)
+![Built in the cloud](https://img.shields.io/badge/Build-100%25%20GitHub%20Actions-2088ff?logo=githubactions&logoColor=white)
 
 </div>
 
@@ -14,43 +15,72 @@
 
 ## 🇸🇦 نظرة عامة
 
-**RustyNotes** تطبيق ملاحظات عصري لأندرويد مستوحى من سهولة Google Keep، لكنه يتفوق عليه: يعمل **بدون إنترنت**، بياناتك تبقى على جهازك، الكود كله مفتوح ومكتوب بلغة **Rust**، والبناء يتم **سحابياً بالكامل** عبر GitHub Actions.
+**RustyNotes** تطبيق ملاحظات خاص لأندرويد مستوحى من سهولة Google Keep: يعمل **بدون إنترنت**، بياناتك تبقى على جهازك، الكود كله **مفتوح المصدر** ومكتوب بـ **Rust** (الواجهة بـ Dioxus 0.7 والنواة بـ redb)، والبناء يتم **سحابياً 100%** عبر GitHub Actions — لا يوجد أي بناء محلي.
+
+> ⚠️ **حالة المشروع:** قيد التطوير النشط (النسخة 0.1.0). أحدث APK متاح دائماً في إصدار [nightly](../../releases/tag/nightly).
 
 ### ✨ المزايا
-- 📝 **محرر غني بصيغة Markdown** مع شريط أدوات واختصارات كتابة فورية (عناوين، عريض، مائل، قوائم، قوائم تحقق، اقتباسات، جداول، بلوكات كود ملوّنة) و**حماية كاملة لبلوكات الكود** (لصق خام، نسخ حرفي، بدون أي معالجة تلقائية).
-- 🎨 **10 ثيمات مختلفة** (Keep/Material، Liquid Glass، Midnight OLED، Paper، Mocha، Sakura، Forest، Nord، Neon، Mono) + خطوط عربية مفتوحة + لون تمييز.
-- 🗂️ **5 أوضاع عرض** (شبكة Masonry، قائمة مريحة، قائمة مضغوطة، معرض/أغلفة، دفتر/قراءة).
-- 🔐 **خزنة مشفّرة** (Argon2id + XChaCha20-Poly1305) برمز سري من 9 أرقام على الأقل + بصمة/قفل الهاتف — ومشمولة مشفّرة في النسخ الاحتياطية.
-- ⏰ **منبّه خاص لكل ملاحظة**: مرة واحدة، متكرر (دقيقة/ساعة/يوم/أسبوع/شهر/سنة)، نغمات من الجهاز أو ملف صوتي محلي، اهتزاز، غفوة، تكرار حتى التأكيد، وضع «يرن حتى الإيقاف».
-- 📦 **نسخ احتياطي تلقائي ذكي** بمنبّه خلفي صامت (يومي/أسبوعي/شهري/سنوي) — كل نسخة ملف `.rnotes` مستقل كامل، مع **معاينة أي نسخة بواجهة التطبيق** واستعادة ملاحظة واحدة فقط أو استعادة كاملة.
-- 🖼️ **صور وفيديو** بالأصل دون إعادة ضغط + معاينات مصغّرة + عارض بملء الشاشة.
-- 🏷️ **هاشتاجات `#`** تتحول لتصنيفات، **منشنات `@`** لربط الملاحظات ببعضها مع «مذكور في»، **روابط زرقاء** قابلة للنقر مع بطاقات وسائط مصغّرة.
-- 🗑️ أرشيف + **مهملات بمحو تلقائي بعد 30 يوماً** + تذكيرات + قوالب ملاحظات (جاهزة وقابلة للتخصيص) + استيراد من Google Keep + تصدير أي ملاحظة كملف `.md`.
-- 🧩 تكاملات أندرويد: ويدجت الشاشة الرئيسية، اختصارات التطبيق، استقبال المشاركة من أي تطبيق، فتح ملفات `.rnotes` مباشرة.
+
+- 📝 **محرر Markdown غني** بشريط أدوات (عناوين، عريض، مائل، يتوسطه خط، قوائم، قوائم تحقق، اقتباسات، جداول، روابط، بلوكات كود ملوّنة) ووضعا «تحرير» و«معاينة» منسّقة.
+- 🔒 **حماية الكود:** بلوكات الكود لا تُمسّ — لصق خام، زر **نسخ** ينسخ الكود الأصلي حرفياً بمسافاته، تلوين نحوي بـ `syntect` (Rust خالص)، وزر نسخ يظهر داخل كل بلوك.
+- 🎨 **10 ثيمات مختلفة**: كيب الافتراضي، **الزجاج السائل (Liquid Glass)**، منتصف الليل OLED، ورق دافئ، موكا، ساكورا، غابة، نورد، نيون، أبيض وأسود — مع وضع ليلي/نهاري/تلقائي، لون تمييز، حجم خط، وألوان بطاقات (12 لوناً).
+- 🗂️ **5 أوضاع عرض**: شبكة Masonry، قائمة مريحة، قائمة مضغوطة، معرض/أغلفة، دفتر/قراءة (مع 1–3 أعمدة).
+- 🏷️ **تصنيفات** + **هاشتاجات `#`** تلقائية + **منشنات `@`** لربط الملاحظات (مع «مذكور في») + **روابط زرقاء قابلة للنقر** وبطاقات معاينة مصغّرة (YouTube/صور/فيديو) + فتح الروابط بالمتصفح.
+- 🔐 **خزنة مشفّرة**: رمز سري من **9 أرقام فأكثر** (بدون أي استعادة — الحماية حقيقية)، تشفير **Argon2id + XChaCha20-Poly1305** لكل المحتوى والوسائط، فتح سريع بالبصمة/قفل الهاتف مع رجوع إلزامي للرمز عند الفشل، قفل تلقائي، و**الخزنة تُضمَّن مشفّرة داخل كل نسخة احتياطية**.
+- ⏰ **منبّه لكل ملاحظة**: مرة واحدة، كل X دقيقة/ساعة/يوم/أسبوع/شهر/سنة، أيام محددة من الأسبوع، يوم من الشهر، آخر يوم بالشهر، تاريخ سنوي + اختصارات (بعد 10 دقائق، الليلة 9م، غداً 8ص، يومياً، أيام العمل) + نغمة من الجهاز أو **ملف صوتي محلي** + 7 أنماط اهتزاز + غفوة + **تكرار حتى التأكيد** + وضع **«يرن حتى الإيقاف»** + إخفاء محتوى ملاحظات الخزنة في الإشعار.
+- 📦 **نسخ احتياطي تلقائي بمنبّه خلفي صامت** (يومي/أسبوعي/شهري/سنوي + الوقت + اليوم): كل نسخة ملف `.rnotes` **مستقل كامل** باسم تاريخها، بضغط Deflate وبصمة BLAKE3، مع احتفاظ GFS، ومعاينة أي نسخة **بواجهة التطبيق كاملة** (قراءة فقط + بحث)، و**استعادة ملاحظة واحدة فقط** ✨ أو استعادة كاملة (تأخذ نسخة أمان أولاً)، وتصدير/فتح ملف نسخة كامل مع الوسائط.
+- 🖼️ **صور وفيديو** بالأصل الكامل دون إعادة ضغط + مصغّرات + عارض + إرفاق من الجهاز.
+- 🗑️ **أرشيف** + **مهملات بمحو تلقائي بعد 30 يوماً** (مع عدّاد).
+- 🧩 **قوالب ملاحظات** جاهزة (اجتماع، تسوق، يوميات، دراسة، أفكار…) + **قوالبك الخاصة** (إنشاء/تعديل/حذف من أي ملاحظة).
+- 📥 **استيراد من Google Keep** (ملف Takeout ZIP) + **تصدير أي ملاحظة كملف `.md`** (أو ZIP مع الوسائط) + مشاركة النص.
+- 🔗 **تكاملات أندرويد**: استقبال المشاركة من أي تطبيق (نص/رابط/صور/فيديو)، فتح ملفات `.rnotes` مباشرة، تبويب «قريباً» للمنبهات والنسخة القادمة.
+
+### 🚧 قيد العمل / خارطة الطريق
+- ويدجت الشاشة الرئيسية + اختصارات التطبيق (الضغط الطويل على الأيقونة).
+- جدولة «التنبيه المسبق» للمنبهات في الطبقة الأصلية (الحقل موجود في النموذج).
+- تقويم شهري في تبويب «قريباً» (حالياً قائمة مجمّعة).
+- مزامنة سحابية (غير مخططة عمداً — الخصوصية أولاً؛ النقل عبر ملف النسخة).
+- توقيع إصدارات release بمفتاح إنتاجي (حالياً APK الليلي موقّع بمفتاح debug).
 
 ### 📱 المتطلبات
-- **أندرويد 7.0 (API 24) فما فوق** — حتى آخر الإصدارات الحالية والمستقبلية.
-- لا يحتاج حساباً ولا اتصالاً بالإنترنت.
+- **أندرويد 7.0 (API 24) فما فوق** — حتى آخر الإصدارات الحالية (Android 16 / API 36) والمستقبلية (targetSdk 36).
+- WebView حديث (يُحدَّث تلقائياً عبر Play Store على معظم الأجهزة).
+- لا يحتاج حساباً ولا اتصالاً بالإنترنت (سوى لفتح الروابط وبطاقات المعاينة).
 
 ### ⬇️ التحميل
-- **Nightly (أحدث بناء تلقائي):** من صفحة [Releases](../../releases/tag/nightly) — حمّل `RustyNotes.apk` وثبّته.
-- **الإصدارات الرسمية:** من صفحة [Releases](../../releases).
+- **Nightly (أحدث بناء تلقائي):** من صفحة [Releases — nightly](../../releases/tag/nightly) — حمّل `RustyNotes.apk` وثبّته.
+- **الإصدارات الرسمية:** من صفحة [Releases](../../releases) (عند إنشاء وسوم `v*`).
 
 ### 🏗️ البناء (سحابي 100%)
 لا يوجد أي بناء محلي. كل دفعة إلى `main` تشغّل [GitHub Actions](.github/workflows/android.yml) الذي:
-1. يشغّل `cargo fmt --check` و`cargo clippy` واختبارات `rnotes-core`.
-2. يجهّز Android SDK/NDK وأهداف Rust ثم يبني التطبيق بـ `dx build --platform android --release`.
+1. يشغّل `cargo clippy` و`cargo test -p rnotes-core` و`cargo fmt --check`.
+2. يجهّز Android SDK 36 + NDK r29 + أهداف Rust ثم يبني بـ `dx build --platform android --release` (Rust → WASM/WebView + Kotlin bridge → Gradle → APK).
 3. ينشر APK في إصدار `nightly`، وعند إنشاء وسم `v*` ينشر إصداراً رسمياً.
 
 ### 🧱 البنية
 ```
 .
-├── src/                  تطبيق Dioxus (واجهة Rust → WebView)
-├── assets/               CSS، الخطوط، الأيقونات
-├── crates/rnotes-core/   النواة المستقلة عن المنصة (تخزين، بحث، نسخ احتياطي، تشفير، Markdown)
-├── android/              جسر Kotlin الصغير (منبهات، ملفات، بصمة، ويدجت…)
-├── Dioxus.toml           إعدادات التطبيق (Android: minSdk 24، targetSdk 36)
-└── .github/workflows/    البناء والتوزيع السحابي
+├── src/                    تطبيق Dioxus (الواجهة + منطق التطبيق + جسر المنصة)
+│   ├── main.rs             نقطة الدخول + جسر JS (النقر على المهام/النسخ/الروابط…)
+│   ├── state.rs            الحالة (Signals) + كل الإجراءات
+│   ├── storage.rs          مسارات البيانات، النسخ الاحتياطية، الوسائط، استيراد Keep
+│   ├── media_server.rs     خادم HTTP محلي (127.0.0.1) لعرض الصور والفيديو في WebView
+│   ├── platform/           جسر JNI إلى Kotlin (ومنصة سطح مكتب بديلة)
+│   └── ui/                 الشاشات: الرئيسية، المحرر، النسخ، الخزنة، الإعدادات، الأوراق
+├── crates/rnotes-core/     النواة المستقلة عن المنصة (Rust خالص، مُختبَرة بالكامل)
+│   ├── model.rs            الملاحظات، المنبهات، الوسائط، القوالب
+│   ├── store.rs            التخزين (redb 5) + الفهرسة + الإحصاءات
+│   ├── search.rs           بحث عربي مُطبَّع + مرشحات + ترتيب
+│   ├── markup.rs           هاشتاجات/روابط/منشنات/قوائم تحقق (مع تجاهل الكود)
+│   ├── markdown.rs         Markdown → HTML + تلوين نحوي (pulldown-cmark + syntect)
+│   ├── alarm.rs            حساب مواعيد التكرار والمناطق الزمنية
+│   ├── backup.rs           تنسيق ‎.rnotes‎ + الاحتفاظ GFS + جدولة النسخ
+│   ├── crypto.rs / vault.rs  Argon2id + XChaCha20-Poly1305
+│   └── keep_import.rs      استيراد Google Keep Takeout
+├── android/                جسر Kotlin (MainActivity + مستقبلات المنبهات + خدمة الرنين) + AndroidManifest.xml
+├── assets/                 main.css + app.css (الثيمات العشرة وتنسيقات الواجهة)
+├── Dioxus.toml             إعدادات التطبيق (minSdk 24، targetSdk 36، الاعتماديات)
+└── .github/workflows/      البناء والتوزيع السحابي
 ```
 
 ### 📄 الرخصة
@@ -60,9 +90,9 @@
 
 ## 🇬🇧 Overview
 
-**RustyNotes** is a private, offline-first, open-source notes app for Android (7.0+, API 24 → latest & future releases), written entirely in **Rust** with [Dioxus 0.7](https://dioxuslabs.com) and built **100% in the cloud** with GitHub Actions.
+**RustyNotes** is a private, offline-first, open-source notes app for Android 7.0+ (API 24 → latest & future releases), written entirely in **Rust** ([Dioxus 0.7](https://dioxuslabs.com) UI + `redb` storage + `pulldown-cmark`/`syntect` Markdown) with a small Kotlin OS bridge, and built **100% in the cloud** with GitHub Actions.
 
-**Highlights:** Markdown rich editor with strict code protection · 10 distinct themes (incl. a Liquid Glass theme) · 5 note layouts · encrypted vault (Argon2id + XChaCha20-Poly1305, 9+ digit PIN, biometric unlock, included encrypted in backups) · per-note alarms with custom ringtones, snooze, repeat-until-acknowledged and ring-until-stopped mode · silent scheduled self-contained `.rnotes` backups with full read-only preview and single-note restore · original-quality image/video attachments · hashtags, note mentions with backlinks, blue clickable links with media cards · archive, 30-day auto-purge trash, reminders, templates, Google Keep import and `.md` export · home-screen widget, app shortcuts and share-target integration.
+**Highlights:** Markdown editor with toolbar & formatted preview · strict code protection (raw paste, exact copy button, syntax highlighting) · 10 distinct themes incl. a Liquid Glass theme · 5 note layouts · encrypted vault (Argon2id + XChaCha20-Poly1305, 9+ digit PIN, biometric quick unlock with PIN fallback, encrypted vault inside every backup) · per-note alarms (once, interval, weekly/monthly/yearly rules, local audio files, 7 vibration patterns, snooze, repeat-until-acknowledged, ring-until-stopped) · silent scheduled self-contained `.rnotes` backups with full-UI read-only preview, single-note restore and full bundle export/import · original-quality image/video attachments · hashtags, note mentions, blue clickable links with YouTube/image preview cards · archive, 30-day auto-purge trash, upcoming view, templates (built-in + custom), Google Keep Takeout import and `.md`/ZIP export · Android share-target & `.rnotes` file opening.
 
 **Download:** grab `RustyNotes.apk` from the [nightly release](../../releases/tag/nightly) or any tagged [release](../../releases).
 
