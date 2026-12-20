@@ -1,7 +1,5 @@
 package dev.dioxus.main
 
-typealias BuildConfig = io.github.albraa776.rustynotes.BuildConfig
-
 import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
@@ -44,6 +42,8 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import org.json.JSONArray
 import org.json.JSONObject
+
+typealias BuildConfig = io.github.albraa776.rustynotes.BuildConfig
 
 /**
  * RustyNotes Android host activity.

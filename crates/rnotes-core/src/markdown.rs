@@ -308,6 +308,9 @@ pub fn render_markdown(source: &str, code_theme: CodeTheme, media: &dyn MediaRes
     let mut image_alt: Option<String> = None;
     let mut task_index = 0usize;
     let mut link_stack: Vec<String> = Vec::new();
+    // Byte offset of the currently open `<li>` in `out`, if any. If a
+    // TaskListMarker shows up inside that item we upgrade it to a task item.
+    let mut open_item_pos: Option<usize> = None;
 
     for (idx, ev) in events.iter().enumerate() {
         // Inside a code block: accumulate raw text.
@@ -360,25 +363,8 @@ pub fn render_markdown(source: &str, code_theme: CodeTheme, media: &dyn MediaRes
                 Tag::List(Some(start)) => out.push_str(&format!("<ol start=\"{start}\">")),
                 Tag::List(None) => out.push_str("<ul>"),
                 Tag::Item => {
-                    // pulldown-cmark emits TaskListMarker near the start of a
-                    // task item; scan a few events ahead (skipping whitespace
-                    // text nodes) to detect it.
-                    let mut is_task = false;
-                    for ev in events.iter().skip(idx + 1).take(4) {
-                        match ev {
-                            Event::TaskListMarker(_) => {
-                                is_task = true;
-                                break;
-                            }
-                            Event::Text(t) if t.trim().is_empty() => continue,
-                            _ => break,
-                        }
-                    }
-                    if is_task {
-                        out.push_str("<li class=\"task-item\">");
-                    } else {
-                        out.push_str("<li>");
-                    }
+                    open_item_pos = Some(out.len());
+                    out.push_str("<li>");
                 }
                 Tag::Table(_) => {
                     out.push_str("<div class=\"md-table-wrap\"><table class=\"md-table\">")
@@ -443,7 +429,10 @@ pub fn render_markdown(source: &str, code_theme: CodeTheme, media: &dyn MediaRes
                 }
                 TagEnd::BlockQuote(_) => out.push_str("</blockquote>"),
                 TagEnd::List(ordered) => out.push_str(if *ordered { "</ol>" } else { "</ul>" }),
-                TagEnd::Item => out.push_str("</li>"),
+                TagEnd::Item => {
+                    open_item_pos = None;
+                    out.push_str("</li>");
+                }
                 TagEnd::Table => out.push_str("</table></div>"),
                 TagEnd::TableHead => {
                     in_table_head = false;
@@ -470,6 +459,11 @@ pub fn render_markdown(source: &str, code_theme: CodeTheme, media: &dyn MediaRes
             Event::HardBreak => out.push_str("<br/>"),
             Event::Rule => out.push_str("<hr/>"),
             Event::TaskListMarker(checked) => {
+                if let Some(pos) = open_item_pos.take() {
+                    if out[pos..].starts_with("<li>") {
+                        out.replace_range(pos..pos + 4, "<li class=\"task-item\">");
+                    }
+                }
                 out.push_str(&format!(
                     "<input type=\"checkbox\" class=\"task-box\" data-task-index=\"{}\"{} />",
                     task_index,
