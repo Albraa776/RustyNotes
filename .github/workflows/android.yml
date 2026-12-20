@@ -104,12 +104,12 @@ jobs:
           sudo install -m 755 /tmp/dx /usr/local/bin/dx
           dx --version
 
-      - name: Build Android — arm64-v8a (real phones)
+      - name: "Build Android — arm64-v8a (real phones)"
         run: dx build --platform android --release --target aarch64-linux-android
 
-      - name: Build Android — armeabi-v7a (older 32-bit devices)
-        run: dx build --platform android --release --target armv7-linux-androideabi
-
+      # NOTE: 32-bit Android (armeabi-v7a) is not supported by the Dioxus 0.7
+      # stack ("Only 64-bit Android targets are supported"), so the universal
+      # APK ships arm64-v8a (phones) + x86_64 (emulators).
       - name: Build Android — x86_64 (emulators; final universal APK assembly)
         run: dx build --platform android --release --target x86_64-linux-android
 
@@ -125,7 +125,7 @@ jobs:
           ls -lh dist
           echo "== native libraries in APK:"
           unzip -l dist/RustyNotes.apk | grep -E "lib/" || true
-          for abi in arm64-v8a armeabi-v7a x86_64; do
+          for abi in arm64-v8a x86_64; do
             if ! unzip -l dist/RustyNotes.apk | grep -q "lib/$abi/"; then
               echo "::error::APK is missing ABI $abi"
               exit 1
