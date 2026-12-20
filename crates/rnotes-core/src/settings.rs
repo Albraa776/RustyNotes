@@ -300,10 +300,15 @@ mod tests {
 
     #[test]
     fn settings_roundtrip_and_unknown_fields() {
-        let mut s = AppSettings::default();
-        s.theme = ThemeId::LiquidGlass;
-        s.backup.frequency = BackupFrequency::Weekly;
-        s.backup.enabled = true;
+        let s = AppSettings {
+            theme: ThemeId::LiquidGlass,
+            backup: BackupSettings {
+                frequency: BackupFrequency::Weekly,
+                enabled: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
         let json = serde_json::to_string(&s).unwrap();
         let back: AppSettings = serde_json::from_str(&json).unwrap();
         assert_eq!(s, back);

@@ -691,7 +691,7 @@ mod tests {
     fn duplicate_note_gives_new_ids() {
         let (store, _dir) = open_temp();
         let mut n = sample_note("أصلية");
-        n.alarms.push(Alarm::once(&n.id.clone(), 12345));
+        n.alarms.push(Alarm::once(n.id.clone(), 12345));
         store.put_note(&n).unwrap();
         let copy = store.duplicate_note(&n.id, 2000).unwrap().unwrap();
         assert_ne!(copy.id, n.id);
@@ -811,7 +811,7 @@ mod tests {
             updated_at: now,
         };
         store
-            .replace_content(&[n.clone()], None, &[tpl.clone()])
+            .replace_content(std::slice::from_ref(&n), None, std::slice::from_ref(&tpl))
             .unwrap();
         let notes = store.list_notes().unwrap();
         assert_eq!(notes.len(), 1);

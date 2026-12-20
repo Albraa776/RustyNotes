@@ -605,7 +605,7 @@ fn PreviewNoteView(note_id: String) -> Element {
                 if html.trim().is_empty() {
                     p { class: "muted-note", "لا يوجد نص." }
                 } else {
-                    MarkdownView { html, note_id: note.id.clone(), vault: is_vault, class: "editor-preview" }
+                    MarkdownView { html, note_id: note.id.clone(), vault: is_vault, class: "editor-preview".to_string() }
                 }
             }
         }

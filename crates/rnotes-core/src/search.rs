@@ -360,26 +360,36 @@ mod tests {
         // pinned first
         assert_eq!(active[0].title, "نشطة");
 
-        let mut f = NoteFilter::default();
-        f.scope = NoteScope::Archived;
+        let f = NoteFilter {
+            scope: NoteScope::Archived,
+            ..Default::default()
+        };
         assert_eq!(search_notes(&notes, "", &f, SortMode::UpdatedDesc).len(), 1);
 
-        let mut f = NoteFilter::default();
-        f.scope = NoteScope::Trash;
+        let f = NoteFilter {
+            scope: NoteScope::Trash,
+            ..Default::default()
+        };
         assert_eq!(search_notes(&notes, "", &f, SortMode::UpdatedDesc).len(), 1);
 
-        let mut f = NoteFilter::default();
-        f.has_image = true;
+        let f = NoteFilter {
+            has_image: true,
+            ..Default::default()
+        };
         let r = search_notes(&notes, "", &f, SortMode::UpdatedDesc);
         assert_eq!(r.len(), 1);
         assert_eq!(r[0].title, "بصورة");
 
-        let mut f = NoteFilter::default();
-        f.has_alarm = true;
+        let f = NoteFilter {
+            has_alarm: true,
+            ..Default::default()
+        };
         assert_eq!(search_notes(&notes, "", &f, SortMode::UpdatedDesc).len(), 1);
 
-        let mut f = NoteFilter::default();
-        f.has_checklist = true;
+        let f = NoteFilter {
+            has_checklist: true,
+            ..Default::default()
+        };
         assert_eq!(search_notes(&notes, "", &f, SortMode::UpdatedDesc).len(), 1);
     }
 
@@ -390,8 +400,10 @@ mod tests {
         let mut src = note("مصدر", "انظر @[الهدف](note:target-id)");
         src.title = "مصدر".into();
         let notes = vec![target, src];
-        let mut f = NoteFilter::default();
-        f.mentions_note = Some("target-id".into());
+        let f = NoteFilter {
+            mentions_note: Some("target-id".into()),
+            ..Default::default()
+        };
         let r = search_notes(&notes, "", &f, SortMode::UpdatedDesc);
         assert_eq!(r.len(), 1);
         assert_eq!(r[0].title, "مصدر");

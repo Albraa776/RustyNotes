@@ -118,7 +118,7 @@ pub struct App {
     pub vault_session: Signal<Option<Rc<VaultSession>>>,
     pub vault_unlock_prompt: Signal<bool>,
     pub vault_note_count: Signal<usize>,
-    pub toast: Signal<Option<(String, u64)>>,
+    pub toast: Signal<Option<(String, i64)>>,
     pub tick: Signal<u64>,
     pub booted: Signal<bool>,
     pub importing: Signal<bool>,
@@ -165,6 +165,79 @@ impl App {
 impl Default for App {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+/// Read helpers (cloned snapshots of each signal).
+impl App {
+    pub fn settings(&self) -> AppSettings {
+        self.settings.read().clone()
+    }
+    pub fn system_dark(&self) -> bool {
+        *self.system_dark.read()
+    }
+    pub fn notes(&self) -> Vec<Note> {
+        self.notes.read().clone()
+    }
+    pub fn labels(&self) -> Vec<(String, usize)> {
+        self.labels.read().clone()
+    }
+    pub fn stats(&self) -> StoreStats {
+        self.stats.read().clone()
+    }
+    pub fn templates(&self) -> Vec<Template> {
+        self.templates.read().clone()
+    }
+    pub fn screen(&self) -> Screen {
+        *self.screen.read()
+    }
+    pub fn scope(&self) -> NoteScope {
+        *self.scope.read()
+    }
+    pub fn query(&self) -> String {
+        self.query.read().clone()
+    }
+    pub fn filter(&self) -> NoteFilter {
+        self.filter.read().clone()
+    }
+    pub fn editor(&self) -> Option<EditorState> {
+        self.editor.read().clone()
+    }
+    pub fn sheet(&self) -> Sheet {
+        self.sheet.read().clone()
+    }
+    pub fn template_edit(&self) -> Option<Template> {
+        self.template_edit.read().clone()
+    }
+    pub fn preview(&self) -> Option<PreviewState> {
+        self.preview.read().clone()
+    }
+    pub fn backup_files(&self) -> Vec<SnapshotFileInfo> {
+        self.backup_files.read().clone()
+    }
+    pub fn upcoming(&self) -> Vec<UpcomingAlarm> {
+        self.upcoming.read().clone()
+    }
+    pub fn vault_session(&self) -> Option<Rc<VaultSession>> {
+        self.vault_session.read().clone()
+    }
+    pub fn vault_unlock_prompt(&self) -> bool {
+        *self.vault_unlock_prompt.read()
+    }
+    pub fn toast(&self) -> Option<(String, i64)> {
+        self.toast.read().clone()
+    }
+    pub fn tick(&self) -> u64 {
+        *self.tick.read()
+    }
+    pub fn booted(&self) -> bool {
+        *self.booted.read()
+    }
+    pub fn lightbox(&self) -> Option<String> {
+        self.lightbox.read().clone()
+    }
+    pub fn action_note(&self) -> Option<(String, bool)> {
+        *self.action_note.read()
     }
 }
 
@@ -909,7 +982,11 @@ pub fn vault_request_biometric(app: App, for_preview: bool) {
     let id = next_request_id();
     let purpose = if for_preview { 1 } else { 0 };
     // encode purpose in the low bits via a side map
-    BIOMETRIC_REQUESTS.lock().unwrap().insert(id, purpose);
+    BIOMETRIC_REQUESTS
+        .lock()
+        .unwrap()
+        .get_or_insert_with(HashMap::new)
+        .insert(id, purpose);
     platform::request_biometric(id, "افتح الخزنة في RustyNotes");
 }
 

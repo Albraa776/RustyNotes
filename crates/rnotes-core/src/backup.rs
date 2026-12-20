@@ -937,10 +937,12 @@ mod tests {
 
     #[test]
     fn retention_plan_keeps_newest_and_respects_unlimited() {
-        let mut s = BackupSettings::default();
-        s.retention_daily = 2;
-        s.retention_manual = 0; // unlimited
-        s.retention_safety = 1;
+        let s = BackupSettings {
+            retention_daily: 2,
+            retention_manual: 0, // unlimited
+            retention_safety: 1,
+            ..Default::default()
+        };
         let mk = |id: &str, kind, t: i64| RetentionEntry {
             id: id.to_string(),
             kind,
@@ -966,18 +968,22 @@ mod tests {
         assert_eq!(del.len(), 2);
 
         // Unlimited everything → nothing deleted.
-        let mut unlimited = BackupSettings::default();
-        unlimited.retention_daily = 0;
-        unlimited.retention_safety = 0;
+        let unlimited = BackupSettings {
+            retention_daily: 0,
+            retention_safety: 0,
+            ..Default::default()
+        };
         assert!(plan_retention(&entries, &unlimited).is_empty());
     }
 
     #[test]
     fn scheduling_daily_weekly_monthly_yearly() {
-        let mut s = BackupSettings::default();
-        s.enabled = true;
-        s.hour = 2;
-        s.minute = 30;
+        let mut s = BackupSettings {
+            enabled: true,
+            hour: 2,
+            minute: 30,
+            ..Default::default()
+        };
 
         // Daily at 02:30 — at 01:00 the latest due slot is yesterday 02:30.
         s.frequency = BackupFrequency::Daily;

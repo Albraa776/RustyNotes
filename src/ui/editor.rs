@@ -183,7 +183,7 @@ pub fn EditorOverlay() -> Element {
                     if preview_html.trim().is_empty() || body.trim().is_empty() {
                         p { class: "editor-preview-empty", "لا يوجد محتوى للمعاينة بعد." }
                     } else {
-                        MarkdownView { html: preview_html, note_id: note.id.clone(), vault: in_vault, class: "editor-preview" }
+                        MarkdownView { html: preview_html, note_id: note.id.clone(), vault: in_vault, class: "editor-preview".to_string() }
                     }
                 }
 

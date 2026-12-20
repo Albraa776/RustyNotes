@@ -14,6 +14,7 @@ mod ui;
 use dioxus::prelude::*;
 
 use state::{App, Screen, Sheet};
+use ui::Icon;
 
 const MAIN_CSS: Asset = asset!("/assets/main.css");
 const APP_CSS: Asset = asset!("/assets/app.css");
@@ -323,7 +324,7 @@ fn BottomNav(active: Screen) -> Element {
     rsx! {
         nav { class: "bottom-nav",
             for (tab, icon, label) in tabs.iter() {
-                NavTab { key: "{label}", tab: *tab, icon, label, active: active == *tab }
+                NavTab { key: "{label}", tab: *tab, icon: *icon, label: *label, active: active == *tab }
             }
         }
     }
