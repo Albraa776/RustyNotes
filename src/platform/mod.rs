@@ -43,7 +43,10 @@ pub enum IntentAction {
     /// Create a new note from shared text / link.
     NewNoteFromShare { text: String },
     /// Files received through share / "open with" (already copied to `bridge_in/`).
-    IncomingFiles { paths: Vec<String>, names: Vec<String> },
+    IncomingFiles {
+        paths: Vec<String>,
+        names: Vec<String>,
+    },
     /// Open the app on a specific screen (`backups`, `vault`, …).
     OpenScreen(String),
 }
@@ -184,8 +187,7 @@ pub fn take_biometric_results() -> Vec<(i64, bool)> {
 }
 
 fn intent_actions() -> &'static std::sync::Mutex<Vec<IntentAction>> {
-    static Q: std::sync::OnceLock<std::sync::Mutex<Vec<IntentAction>>> =
-        std::sync::OnceLock::new();
+    static Q: std::sync::OnceLock<std::sync::Mutex<Vec<IntentAction>>> = std::sync::OnceLock::new();
     Q.get_or_init(|| std::sync::Mutex::new(Vec::new()))
 }
 

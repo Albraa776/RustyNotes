@@ -1,17 +1,15 @@
 //! Note editor overlay: title, Markdown body (write/preview), formatting
 //! toolbar, metadata chips, attachments, alarms, export menu.
 
+use crate::state::{self, App, EditorView, Sheet};
+use crate::storage;
+use crate::ui::{Icon, MarkdownView, SheetShell, Toggle};
 use chrono::{Datelike, NaiveDate, NaiveTime, Timelike};
 use dioxus::prelude::*;
 use rnotes_core::alarm::{local_from_ms, ms_from_local};
 use rnotes_core::markdown::MediaResolver;
 use rnotes_core::markup;
-use rnotes_core::model::{
-    Alarm, AlarmSound, MediaKind, RepeatRule, RepeatUnit, VibrationPattern,
-};
-use crate::state::{self, App, EditorView, Sheet};
-use crate::storage;
-use crate::ui::{Icon, MarkdownView, SheetShell, Toggle};
+use rnotes_core::model::{Alarm, AlarmSound, MediaKind, RepeatRule, RepeatUnit, VibrationPattern};
 
 /// Resolver for media when the editor belongs to a vault note.
 struct EditorVaultMedia<'a> {
@@ -57,7 +55,9 @@ pub fn EditorOverlay() -> Element {
     let preview_html = if view == EditorView::Preview {
         if in_vault {
             if let Some(session) = app.vault_session() {
-                let resolver = EditorVaultMedia { content: &session.content };
+                let resolver = EditorVaultMedia {
+                    content: &session.content,
+                };
                 rnotes_core::markdown::render_markdown(&body, code_theme, &resolver)
             } else {
                 String::new()
@@ -82,19 +82,36 @@ pub fn EditorOverlay() -> Element {
                 .media
                 .iter()
                 .find(|m| m.meta.hash == a.hash)
-                .map(|m| format!("data:{};base64,{}", storage::mime_for_name(&a.file_name()), m.data_b64))
+                .map(|m| {
+                    format!(
+                        "data:{};base64,{}",
+                        storage::mime_for_name(&a.file_name()),
+                        m.data_b64
+                    )
+                })
                 .unwrap_or_default()
         } else {
             storage::thumb_url(&a.hash).unwrap_or_default()
         };
-        att_rows.push((a.hash.clone(), src, a.name.clone(), a.kind == MediaKind::Video));
+        att_rows.push((
+            a.hash.clone(),
+            src,
+            a.name.clone(),
+            a.kind == MediaKind::Video,
+        ));
     }
 
     let is_new = ed.is_new;
     let original_json = ed.original_json.clone();
     let now_json = serde_json::to_string(&note).unwrap_or_default();
     let has_changes = is_new || original_json != now_json || ed.dirty;
-    let status = if ed.dirty { "يحفظ…" } else if has_changes { "لم يُحفظ" } else { "محفوظ ✓" };
+    let status = if ed.dirty {
+        "يحفظ…"
+    } else if has_changes {
+        "لم يُحفظ"
+    } else {
+        "محفوظ ✓"
+    };
     let is_empty_note = title.trim().is_empty() && body.trim().is_empty() && attachments.is_empty();
 
     rsx! {
@@ -462,7 +479,13 @@ pub fn AlarmSheet() -> Element {
     let vibration = draft.vibration;
     let next_fire = rnotes_core::alarm::next_trigger(&draft, now - 1);
     let next_fire_label = next_fire
-        .map(|t| format!("أول تنبيه: {} ({})", state::fmt_dt(t), state::fmt_countdown(t, now)))
+        .map(|t| {
+            format!(
+                "أول تنبيه: {} ({})",
+                state::fmt_dt(t),
+                state::fmt_countdown(t, now)
+            )
+        })
         .unwrap_or_else(|| "الوقت المحدد في الماضي — اختر وقتاً قادماً".to_string());
 
     // Closure helpers (all capture `app` which is Copy).
@@ -817,7 +840,11 @@ impl UnitExt for RepeatUnit {
 #[component]
 fn RepeatChip(label: String, active: bool, rule: RepeatRule) -> Element {
     let app = use_context::<App>();
-    let cls = if active { "chip chip-btn active" } else { "chip chip-btn" };
+    let cls = if active {
+        "chip chip-btn active"
+    } else {
+        "chip chip-btn"
+    };
     rsx! {
         button {
             class: "{cls}",
@@ -865,7 +892,11 @@ fn DayToggle(day: u8, active: bool) -> Element {
 #[component]
 fn SoundChip(label: String, active: bool, sound: AlarmSound) -> Element {
     let app = use_context::<App>();
-    let cls = if active { "chip chip-btn active" } else { "chip chip-btn" };
+    let cls = if active {
+        "chip chip-btn active"
+    } else {
+        "chip chip-btn"
+    };
     rsx! {
         button {
             class: "{cls}",
@@ -878,7 +909,11 @@ fn SoundChip(label: String, active: bool, sound: AlarmSound) -> Element {
 #[component]
 fn VibChip(label: String, active: bool, pattern: VibrationPattern) -> Element {
     let app = use_context::<App>();
-    let cls = if active { "chip chip-btn active" } else { "chip chip-btn" };
+    let cls = if active {
+        "chip chip-btn active"
+    } else {
+        "chip chip-btn"
+    };
     rsx! {
         button {
             class: "{cls}",
@@ -1045,7 +1080,11 @@ pub fn EditorMenuSheet() -> Element {
     let id_vault = note.id.clone();
     let md = storage::note_to_markdown(&note, false, "");
     let title = note.display_title();
-    let tpl_name = if title.trim().is_empty() { "قالبي".to_string() } else { title.clone() };
+    let tpl_name = if title.trim().is_empty() {
+        "قالبي".to_string()
+    } else {
+        title.clone()
+    };
     let tpl_body = note.body.clone();
     let tpl_labels = note.labels.clone();
     let tpl_color = note.color.clone();
@@ -1169,5 +1208,3 @@ pub fn EditorMenuSheet() -> Element {
         }
     }
 }
-
-/// Unused import guard.

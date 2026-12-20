@@ -155,10 +155,16 @@ fn handle_connection(mut stream: TcpStream, base: &PathBuf) -> std::io::Result<(
                 let b = it.next().unwrap_or("").trim();
                 let parsed = if a.is_empty() {
                     // suffix range: last N bytes
-                    b.parse::<u64>().ok().map(|n| (total.saturating_sub(n), total.saturating_sub(1)))
+                    b.parse::<u64>()
+                        .ok()
+                        .map(|n| (total.saturating_sub(n), total.saturating_sub(1)))
                 } else {
                     let s = a.parse::<u64>().ok();
-                    let e = if b.is_empty() { Some(total.saturating_sub(1)) } else { b.parse::<u64>().ok() };
+                    let e = if b.is_empty() {
+                        Some(total.saturating_sub(1))
+                    } else {
+                        b.parse::<u64>().ok()
+                    };
                     match (s, e) {
                         (Some(s), Some(e)) => Some((s, e.min(total.saturating_sub(1)))),
                         _ => None,
@@ -177,7 +183,12 @@ fn handle_connection(mut stream: TcpStream, base: &PathBuf) -> std::io::Result<(
 
     let len = if total == 0 { 0 } else { end - start + 1 };
     if total == 0 {
-        respond(&mut stream, "200 OK", &format!("Content-Type: {ctype}\r\nAccept-Ranges: bytes\r\n"), b"");
+        respond(
+            &mut stream,
+            "200 OK",
+            &format!("Content-Type: {ctype}\r\nAccept-Ranges: bytes\r\n"),
+            b"",
+        );
         return Ok(());
     }
     if method == "HEAD" {
@@ -190,10 +201,13 @@ fn handle_connection(mut stream: TcpStream, base: &PathBuf) -> std::io::Result<(
     }
     let mut file = File::open(&full)?;
     file.seek(SeekFrom::Start(start))?;
-    let status = if partial { "206 Partial Content" } else { "200 OK" };
-    let mut headers = format!(
-        "Content-Type: {ctype}\r\nAccept-Ranges: bytes\r\nContent-Length: {len}\r\n",
-    );
+    let status = if partial {
+        "206 Partial Content"
+    } else {
+        "200 OK"
+    };
+    let mut headers =
+        format!("Content-Type: {ctype}\r\nAccept-Ranges: bytes\r\nContent-Length: {len}\r\n",);
     if partial {
         headers.push_str(&format!("Content-Range: bytes {start}-{end}/{total}\r\n"));
     }

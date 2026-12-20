@@ -43,8 +43,14 @@ pub fn HomeView() -> Element {
         .cloned()
         .collect();
 
-    let active_count = notes.iter().filter(|n| !n.is_trashed() && !n.archived).count();
-    let archived_count = notes.iter().filter(|n| !n.is_trashed() && n.archived).count();
+    let active_count = notes
+        .iter()
+        .filter(|n| !n.is_trashed() && !n.archived)
+        .count();
+    let archived_count = notes
+        .iter()
+        .filter(|n| !n.is_trashed() && n.archived)
+        .count();
     let trash_count = notes.iter().filter(|n| n.is_trashed()).count();
 
     let mode = settings.view_mode;
@@ -326,9 +332,20 @@ pub fn view_mode_icon(m: ViewMode) -> &'static str {
 // ----------------------------------------------------------------------
 
 #[component]
-fn TaskRow(note_id: String, index: usize, checked: bool, text: String, vault: bool, preview: bool) -> Element {
+fn TaskRow(
+    note_id: String,
+    index: usize,
+    checked: bool,
+    text: String,
+    vault: bool,
+    preview: bool,
+) -> Element {
     let app = use_context::<App>();
-    let cls = if checked { "card-task done" } else { "card-task" };
+    let cls = if checked {
+        "card-task done"
+    } else {
+        "card-task"
+    };
     rsx! {
         div {
             class: "{cls}",
@@ -451,7 +468,8 @@ pub fn NoteCard(
     // Media content for vault notes (data URLs).
     let vault_content = if vault {
         if preview {
-            app.preview().and_then(|p| p.vault.as_ref().map(|v| (**v).clone()))
+            app.preview()
+                .and_then(|p| p.vault.as_ref().map(|v| (**v).clone()))
         } else {
             app.vault_session().map(|s| s.content.clone())
         }
@@ -470,7 +488,13 @@ pub fn NoteCard(
                 .media
                 .iter()
                 .find(|m| m.meta.hash == a.hash)
-                .map(|m| format!("data:{};base64,{}", storage::mime_for_name(&a.file_name()), m.data_b64))
+                .map(|m| {
+                    format!(
+                        "data:{};base64,{}",
+                        storage::mime_for_name(&a.file_name()),
+                        m.data_b64
+                    )
+                })
         } else {
             storage::thumb_url(&a.hash)
         }
@@ -483,7 +507,13 @@ pub fn NoteCard(
                 .media
                 .iter()
                 .find(|m| m.meta.hash == a.hash)
-                .map(|m| format!("data:{};base64,{}", storage::mime_for_name(&a.file_name()), m.data_b64))
+                .map(|m| {
+                    format!(
+                        "data:{};base64,{}",
+                        storage::mime_for_name(&a.file_name()),
+                        m.data_b64
+                    )
+                })
                 .unwrap_or_default()
         } else {
             storage::thumb_url(&a.hash).unwrap_or_default()
@@ -513,7 +543,9 @@ pub fn NoteCard(
             _ => crate::ui::url_domain(&l.url),
         })
         .unwrap_or_default();
-    let media_link_domain = media_link.map(|l| crate::ui::url_domain(&l.url)).unwrap_or_default();
+    let media_link_domain = media_link
+        .map(|l| crate::ui::url_domain(&l.url))
+        .unwrap_or_default();
     let media_link_is_play = media_link
         .map(|l| matches!(l.kind, markup::LinkKind::YouTube | markup::LinkKind::Video))
         .unwrap_or(false);
@@ -534,7 +566,8 @@ pub fn NoteCard(
     );
 
     let task_limit = if mode == ViewMode::Notebook { 30 } else { 6 };
-    let tasks: Vec<rnotes_core::model::ChecklistItem> = items.iter().take(task_limit).cloned().collect();
+    let tasks: Vec<rnotes_core::model::ChecklistItem> =
+        items.iter().take(task_limit).cloned().collect();
     let more_tasks = items.len().saturating_sub(task_limit);
 
     let show_body = mode != ViewMode::Compact;
@@ -548,7 +581,11 @@ pub fn NoteCard(
     let id_for_restore = note.id.clone();
     let id_for_restore2 = note.id.clone();
     let id_for_archive = note.id.clone();
-    let pin_class = if pinned { "pin-mark" } else { "pin-mark hidden" };
+    let pin_class = if pinned {
+        "pin-mark"
+    } else {
+        "pin-mark hidden"
+    };
 
     rsx! {
         article {
@@ -741,12 +778,20 @@ fn UpcomingRow(
 ) -> Element {
     let app = use_context::<App>();
     let past = trigger_ms < now;
-    let cls = if past { "upcoming-row dim" } else { "upcoming-row" };
+    let cls = if past {
+        "upcoming-row dim"
+    } else {
+        "upcoming-row"
+    };
     let date = state::fmt_date_short(trigger_ms);
     let hm = state::fmt_time(trigger_ms);
     let when = state::fmt_dt(trigger_ms);
     let countdown = state::fmt_countdown(trigger_ms, now);
-    let sub = if repeat_txt.is_empty() { when } else { format!("{repeat_txt} • {when}") };
+    let sub = if repeat_txt.is_empty() {
+        when
+    } else {
+        format!("{repeat_txt} • {when}")
+    };
     let _ = alarm_id;
     rsx! {
         button {
@@ -785,7 +830,9 @@ pub fn UpcomingView() -> Element {
     let next_backup = storage::next_backup_time(&settings, now);
     let any_enabled = upcoming.iter().any(|u| u.trigger_ms >= now);
     let backup_time = next_backup.map(|nb| state::fmt_dt(nb)).unwrap_or_default();
-    let backup_countdown = next_backup.map(|nb| state::fmt_countdown(nb, now)).unwrap_or_default();
+    let backup_countdown = next_backup
+        .map(|nb| state::fmt_countdown(nb, now))
+        .unwrap_or_default();
 
     let mut rows: Vec<(String, String, i64, bool, String, String, String)> = Vec::new();
     for u in &upcoming {

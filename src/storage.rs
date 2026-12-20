@@ -7,10 +7,10 @@ use std::sync::OnceLock;
 use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
 use rnotes_core::alarm::next_trigger;
 use rnotes_core::backup::{
-    self, blake3_hex, build_snapshot_payload, decode_snapshot, encode_snapshot, list_snapshot_files,
-    make_snapshot_id, plan_retention, read_snapshot_file, unique_snapshot_id, write_snapshot_file,
-    BundleOptions, DecodedSnapshot, MediaBundleEntry, RetentionEntry, SnapshotFileInfo,
-    SnapshotKind, SnapshotPayload,
+    self, blake3_hex, build_snapshot_payload, decode_snapshot, encode_snapshot,
+    list_snapshot_files, make_snapshot_id, plan_retention, read_snapshot_file, unique_snapshot_id,
+    write_snapshot_file, BundleOptions, DecodedSnapshot, MediaBundleEntry, RetentionEntry,
+    SnapshotFileInfo, SnapshotKind, SnapshotPayload,
 };
 use rnotes_core::keep_import::import_keep_zip_full;
 use rnotes_core::model::{new_id, now_ms, Alarm, MediaKind, MediaRef, Note, Template};
@@ -129,9 +129,10 @@ pub fn create_snapshot(kind: SnapshotKind, now: i64) -> Result<SnapshotFileInfo>
     // Update last-run timestamps and apply retention.
     match kind {
         SnapshotKind::Manual => settings.backup.last_manual_at = Some(now),
-        SnapshotKind::Daily | SnapshotKind::Weekly | SnapshotKind::Monthly | SnapshotKind::Yearly => {
-            settings.backup.last_auto_at = Some(now)
-        }
+        SnapshotKind::Daily
+        | SnapshotKind::Weekly
+        | SnapshotKind::Monthly
+        | SnapshotKind::Yearly => settings.backup.last_auto_at = Some(now),
         SnapshotKind::Safety => {}
     }
     store.save_settings(&settings)?;
@@ -384,14 +385,19 @@ pub fn mime_for_name(name: &str) -> &'static str {
 /// Import a media file (image/video) from a path into the media pool.
 /// Original bytes are kept untouched; a thumbnail and display copy are made.
 pub fn import_media(path: &Path, display_name: &str) -> Result<MediaRef> {
-    let kind = media_kind_for_name(display_name).or_else(|| media_kind_for_name(&path.to_string_lossy()))
+    let kind = media_kind_for_name(display_name)
+        .or_else(|| media_kind_for_name(&path.to_string_lossy()))
         .ok_or_else(|| CoreError::InvalidInput("unsupported_media_type".to_string()))?;
     let bytes = std::fs::read(path)?;
     if bytes.is_empty() {
         return Err(CoreError::InvalidInput("empty_file".to_string()));
     }
     let hash = blake3_hex(&bytes);
-    let ext = ext_of(if display_name.contains('.') { display_name } else { &path.to_string_lossy() });
+    let ext = ext_of(if display_name.contains('.') {
+        display_name
+    } else {
+        &path.to_string_lossy()
+    });
     let mut m = MediaRef {
         hash: hash.clone(),
         ext: ext.clone(),
@@ -425,7 +431,10 @@ pub fn import_media(path: &Path, display_name: &str) -> Result<MediaRef> {
             std::fs::create_dir_all(thumbs_dir())?;
             let thumb = thumbs_dir().join(format!("{hash}.jpg"));
             if !thumb.exists() {
-                let _ = platform::video_thumbnail(&original.to_string_lossy(), &thumb.to_string_lossy());
+                let _ = platform::video_thumbnail(
+                    &original.to_string_lossy(),
+                    &thumb.to_string_lossy(),
+                );
             }
         }
     }
@@ -447,7 +456,8 @@ fn make_image_copies(img: &image::DynamicImage, hash: &str) {
         let rgb = small.to_rgb8();
         if let Ok(f) = std::fs::File::create(&thumb_path) {
             let mut writer = std::io::BufWriter::new(f);
-            let _ = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut writer, 78).encode_image(&rgb);
+            let _ = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut writer, 78)
+                .encode_image(&rgb);
         }
     }
     // Display copy (max 1600 px, JPEG q84)
@@ -465,7 +475,8 @@ fn make_image_copies(img: &image::DynamicImage, hash: &str) {
         let rgb = shown.to_rgb8();
         if let Ok(f) = std::fs::File::create(&disp_path) {
             let mut writer = std::io::BufWriter::new(f);
-            let _ = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut writer, 84).encode_image(&rgb);
+            let _ = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut writer, 84)
+                .encode_image(&rgb);
         }
     }
 }
@@ -540,7 +551,10 @@ pub fn import_keep_zip_file(path: &Path) -> Result<KeepImportSummary> {
                     std::fs::create_dir_all(thumbs_dir())?;
                     let thumb = thumbs_dir().join(format!("{}.jpg", m.hash));
                     if !thumb.exists() {
-                        let _ = platform::video_thumbnail(&dest.to_string_lossy(), &thumb.to_string_lossy());
+                        let _ = platform::video_thumbnail(
+                            &dest.to_string_lossy(),
+                            &thumb.to_string_lossy(),
+                        );
                     }
                 }
             }

@@ -151,7 +151,11 @@ pub fn code_theme(settings: &AppSettings, system_dark: bool) -> CodeTheme {
 
 /// Resolver that serves live media from the media pool / local server.
 pub fn render_live_markdown(source: &str, settings: &AppSettings, system_dark: bool) -> String {
-    render_markdown(source, code_theme(settings, system_dark), &storage::AppMedia)
+    render_markdown(
+        source,
+        code_theme(settings, system_dark),
+        &storage::AppMedia,
+    )
 }
 
 /// Resolver for vault (decrypted) media: bytes are turned into data URLs.
@@ -267,7 +271,10 @@ pub fn card_plain(note: &rnotes_core::model::Note, max_chars: usize) -> String {
     if note.title.trim().is_empty() {
         let mut pos = 0usize;
         while pos <= body.len() {
-            let le = body[pos..].find('\n').map(|i| pos + i).unwrap_or(body.len());
+            let le = body[pos..]
+                .find('\n')
+                .map(|i| pos + i)
+                .unwrap_or(body.len());
             if !body[pos..le].trim().is_empty() {
                 slice = &body[le.min(body.len())..];
                 break;
@@ -308,7 +315,11 @@ pub fn fmt_alarm_when(ms: i64, now: i64) -> String {
     match day_diff {
         0 => format!("اليوم {time}"),
         1 => format!("غداً {time}"),
-        _ if d.year() == n.year() => format!("{} {} {time}", d.day(), crate::state::fmt_date(ms).split(' ').nth(1).unwrap_or("")),
+        _ if d.year() == n.year() => format!(
+            "{} {} {time}",
+            d.day(),
+            crate::state::fmt_date(ms).split(' ').nth(1).unwrap_or("")
+        ),
         _ => format!("{} {time}", crate::state::fmt_date_short(ms)),
     }
 }
@@ -326,7 +337,12 @@ pub fn url_domain(url: &str) -> String {
 
 /// Small colored "chip" (label / alarm / tag).
 #[component]
-pub fn Chip(icon: &'static str, text: String, #[props(default = false)] accent: bool, onclick: Option<EventHandler<()>>) -> Element {
+pub fn Chip(
+    icon: &'static str,
+    text: String,
+    #[props(default = false)] accent: bool,
+    onclick: Option<EventHandler<()>>,
+) -> Element {
     let cls = if accent { "chip chip-accent" } else { "chip" };
     rsx! {
         span {

@@ -122,7 +122,12 @@ pub fn BackupsView() -> Element {
 }
 
 #[component]
-fn BackupRow(file_name: String, size: u64, header: Option<SnapshotHeader>, exists: bool) -> Element {
+fn BackupRow(
+    file_name: String,
+    size: u64,
+    header: Option<SnapshotHeader>,
+    exists: bool,
+) -> Element {
     let app = use_context::<App>();
     let _ = exists;
     let mut confirm_del = use_signal(|| false);
@@ -137,7 +142,16 @@ fn BackupRow(file_name: String, size: u64, header: Option<SnapshotHeader>, exist
             h.trashed_count,
             h.created_at,
         ),
-        None => (SnapshotKind::Manual, "ملف تالف أو غير معروف".to_string(), 0, 0, false, 0, 0, 0),
+        None => (
+            SnapshotKind::Manual,
+            "ملف تالف أو غير معروف".to_string(),
+            0,
+            0,
+            false,
+            0,
+            0,
+            0,
+        ),
     };
     let kind_ar = kind.name_ar();
     let kind_cls = format!("kind-badge kind-{}", kind.key());
@@ -250,12 +264,25 @@ pub fn PreviewOverlay() -> Element {
     let query = p.query.clone();
     let mut f = rnotes_core::search::NoteFilter::default();
     f.scope = scope;
-    let list: Vec<Note> = rnotes_core::search::search_notes(&payload.notes, &query, &f, rnotes_core::settings::SortMode::UpdatedDesc)
-        .into_iter()
-        .cloned()
-        .collect();
-    let active_count = payload.notes.iter().filter(|n| !n.is_trashed() && !n.archived).count();
-    let archived_count = payload.notes.iter().filter(|n| !n.is_trashed() && n.archived).count();
+    let list: Vec<Note> = rnotes_core::search::search_notes(
+        &payload.notes,
+        &query,
+        &f,
+        rnotes_core::settings::SortMode::UpdatedDesc,
+    )
+    .into_iter()
+    .cloned()
+    .collect();
+    let active_count = payload
+        .notes
+        .iter()
+        .filter(|n| !n.is_trashed() && !n.archived)
+        .count();
+    let archived_count = payload
+        .notes
+        .iter()
+        .filter(|n| !n.is_trashed() && n.archived)
+        .count();
     let trash_count = payload.notes.iter().filter(|n| n.is_trashed()).count();
     let count_label = format!("{} ملاحظة", payload.notes.len());
     let when = state::fmt_dt(header.created_at);
@@ -268,10 +295,15 @@ pub fn PreviewOverlay() -> Element {
         .map(|v| {
             let mut vf = rnotes_core::search::NoteFilter::default();
             vf.scope = NoteScope::Active;
-            rnotes_core::search::search_notes(&v.notes, &query, &vf, rnotes_core::settings::SortMode::UpdatedDesc)
-                .into_iter()
-                .cloned()
-                .collect()
+            rnotes_core::search::search_notes(
+                &v.notes,
+                &query,
+                &vf,
+                rnotes_core::settings::SortMode::UpdatedDesc,
+            )
+            .into_iter()
+            .cloned()
+            .collect()
         })
         .unwrap_or_default();
     let mut confirm_restore = use_signal(|| false);
@@ -465,7 +497,13 @@ fn PreviewNoteView(note_id: String) -> Element {
     let Some(p) = app.preview() else {
         return rsx! {};
     };
-    let live = p.decoded.payload.notes.iter().find(|n| n.id == note_id).cloned();
+    let live = p
+        .decoded
+        .payload
+        .notes
+        .iter()
+        .find(|n| n.id == note_id)
+        .cloned();
     let vault_note = p
         .vault
         .as_ref()
@@ -483,14 +521,22 @@ fn PreviewNoteView(note_id: String) -> Element {
     };
     let html = if is_vault {
         match &p.vault {
-            Some(v) => rnotes_core::markdown::render_markdown(&note.body, code_theme, &crate::ui::VaultMediaResolver { content: v }),
+            Some(v) => rnotes_core::markdown::render_markdown(
+                &note.body,
+                code_theme,
+                &crate::ui::VaultMediaResolver { content: v },
+            ),
             None => String::new(),
         }
     } else {
         rnotes_core::markdown::render_markdown(&note.body, code_theme, &storage::AppMedia)
     };
     let title = note.display_title();
-    let title = if title.trim().is_empty() { "ملاحظة بدون عنوان".to_string() } else { title };
+    let title = if title.trim().is_empty() {
+        "ملاحظة بدون عنوان".to_string()
+    } else {
+        title
+    };
     let note_for_restore = note.clone();
     let id_restore = note.id.clone();
     let has_live_vault = app.vault_session().is_some();
@@ -499,7 +545,11 @@ fn PreviewNoteView(note_id: String) -> Element {
     let color = note.color.clone();
     let tasks = markup::checklist_items(&note.body);
     let can_restore_vault = is_vault && has_live_vault;
-    let restore_label = if is_vault { "استعادة الملاحظة إلى خزنتي" } else { "استعادة هذه الملاحظة فقط" };
+    let restore_label = if is_vault {
+        "استعادة الملاحظة إلى خزنتي"
+    } else {
+        "استعادة هذه الملاحظة فقط"
+    };
     let show_restore = !is_vault || can_restore_vault;
     let _ = tasks;
 

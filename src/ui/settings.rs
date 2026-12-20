@@ -2,9 +2,7 @@
 
 use dioxus::prelude::*;
 use rnotes_core::backup::is_backup_due;
-use rnotes_core::settings::{
-    BackupFrequency, CardSize, DarkMode, FontSize, ThemeId, ViewMode,
-};
+use rnotes_core::settings::{BackupFrequency, CardSize, DarkMode, FontSize, ThemeId, ViewMode};
 
 use crate::platform;
 use crate::state::{self, App, Sheet};
@@ -45,8 +43,16 @@ pub fn SettingsView() -> Element {
     let bmonth = s.backup.month;
     let bmonth_day = s.backup.month_day;
     let quiet_on = s.quiet_hours.enabled;
-    let quiet_start = format!("{:02}:{:02}", s.quiet_hours.start_minute / 60, s.quiet_hours.start_minute % 60);
-    let quiet_end = format!("{:02}:{:02}", s.quiet_hours.end_minute / 60, s.quiet_hours.end_minute % 60);
+    let quiet_start = format!(
+        "{:02}:{:02}",
+        s.quiet_hours.start_minute / 60,
+        s.quiet_hours.start_minute % 60
+    );
+    let quiet_end = format!(
+        "{:02}:{:02}",
+        s.quiet_hours.end_minute / 60,
+        s.quiet_hours.end_minute % 60
+    );
     let relative_time = s.relative_time;
     let confirm_deletes = s.confirm_deletes;
     let link_previews = s.link_previews;
@@ -455,7 +461,11 @@ fn FontSizeBtn(label: String, value: FontSize, active: bool) -> Element {
 #[component]
 fn AccentDot(hex: String, name: String, active: bool) -> Element {
     let app = use_context::<App>();
-    let cls = if active { "accent-dot active" } else { "accent-dot" };
+    let cls = if active {
+        "accent-dot active"
+    } else {
+        "accent-dot"
+    };
     let style = format!("background:{hex}");
     let h = hex.clone();
     rsx! {
@@ -475,7 +485,11 @@ fn AccentDot(hex: String, name: String, active: bool) -> Element {
 #[component]
 fn ViewModeBtn(mode: ViewMode, active: bool) -> Element {
     let app = use_context::<App>();
-    let cls = if active { "view-choice active" } else { "view-choice" };
+    let cls = if active {
+        "view-choice active"
+    } else {
+        "view-choice"
+    };
     let label = view_mode_label(mode);
     let ic = view_mode_icon(mode);
     rsx! {
@@ -517,7 +531,11 @@ fn CardSizeOpt(label: String, value: CardSize, active: bool) -> Element {
 #[component]
 fn FreqChip(label: String, value: BackupFrequency, active: bool) -> Element {
     let app = use_context::<App>();
-    let cls = if active { "chip chip-btn active" } else { "chip chip-btn" };
+    let cls = if active {
+        "chip chip-btn active"
+    } else {
+        "chip chip-btn"
+    };
     rsx! {
         button {
             class: "{cls}",
@@ -681,7 +699,11 @@ pub fn OnboardingOverlay() -> Element {
 #[component]
 fn FreqOpt(label: String, value: BackupFrequency, active: bool) -> Element {
     let app = use_context::<App>();
-    let cls = if active { "chip chip-btn active" } else { "chip chip-btn" };
+    let cls = if active {
+        "chip chip-btn active"
+    } else {
+        "chip chip-btn"
+    };
     rsx! {
         button {
             class: "{cls}",

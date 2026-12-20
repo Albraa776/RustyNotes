@@ -368,13 +368,19 @@ fn handle_dom_event(app: App, v: serde_json::Value) {
     let kind = v.get("t").and_then(|x| x.as_str()).unwrap_or("");
     match kind {
         "task" => {
-            let note = v.get("note").and_then(|x| x.as_str()).unwrap_or("").to_string();
+            let note = v
+                .get("note")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string();
             let index = v.get("i").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
             let vault = v.get("vault").and_then(|x| x.as_bool()).unwrap_or(false);
             // Editor preview: toggle inside the draft note.
             if let Some(mut ed) = app.editor() {
                 if ed.note.id == note {
-                    if let Some(new_body) = rnotes_core::markup::toggle_checklist_item(&ed.note.body, index) {
+                    if let Some(new_body) =
+                        rnotes_core::markup::toggle_checklist_item(&ed.note.body, index)
+                    {
                         ed.note.body = new_body;
                         ed.dirty = true;
                         app.editor.set(Some(ed));
@@ -391,7 +397,11 @@ fn handle_dom_event(app: App, v: serde_json::Value) {
             }
         }
         "tag" => {
-            let tag = v.get("tag").and_then(|x| x.as_str()).unwrap_or("").to_string();
+            let tag = v
+                .get("tag")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string();
             if let Some(mut p) = app.preview() {
                 p.query = tag;
                 p.open_note = None;
@@ -403,7 +413,11 @@ fn handle_dom_event(app: App, v: serde_json::Value) {
             }
         }
         "note" => {
-            let id = v.get("id").and_then(|x| x.as_str()).unwrap_or("").to_string();
+            let id = v
+                .get("id")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string();
             if let Some(mut p) = app.preview() {
                 p.open_note = Some(id);
                 p.view = state::EditorView::Preview;
@@ -413,13 +427,24 @@ fn handle_dom_event(app: App, v: serde_json::Value) {
             }
         }
         "link" => {
-            let url = v.get("url").and_then(|x| x.as_str()).unwrap_or("").to_string();
-            if url.starts_with("http://") || url.starts_with("https://") || url.starts_with("mailto:") {
+            let url = v
+                .get("url")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string();
+            if url.starts_with("http://")
+                || url.starts_with("https://")
+                || url.starts_with("mailto:")
+            {
                 platform::open_url(&url);
             }
         }
         "media" => {
-            let src = v.get("src").and_then(|x| x.as_str()).unwrap_or("").to_string();
+            let src = v
+                .get("src")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string();
             if !src.is_empty() {
                 app.lightbox.set(Some(src));
             }

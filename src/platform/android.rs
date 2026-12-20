@@ -118,7 +118,11 @@ pub fn pick_document(request_id: i64, mime: &str, multiple: bool) {
         &[
             JValue::Long(request_id),
             JValue::Object(&JObject::from(jm)),
-            JValue::Bool(if multiple { JNI_TRUE as u8 } else { JNI_FALSE as u8 }),
+            JValue::Bool(if multiple {
+                JNI_TRUE as u8
+            } else {
+                JNI_FALSE as u8
+            }),
         ],
     );
 }
@@ -128,9 +132,13 @@ pub fn save_document(request_id: i64, display_name: &str, mime: &str, tmp_path: 
     let Ok(mut env) = b.vm.attach_current_thread() else {
         return;
     };
-    let Ok(jn) = env.new_string(display_name) else { return };
+    let Ok(jn) = env.new_string(display_name) else {
+        return;
+    };
     let Ok(jm) = env.new_string(mime) else { return };
-    let Ok(jp) = env.new_string(tmp_path) else { return };
+    let Ok(jp) = env.new_string(tmp_path) else {
+        return;
+    };
     let _ = env.call_method(
         &b.activity,
         "rnSaveDocument",
@@ -145,7 +153,12 @@ pub fn save_document(request_id: i64, display_name: &str, mime: &str, tmp_path: 
 }
 
 pub fn share_text(text: &str, title: &str) {
-    call_activity_string_in2("rnShareText", "(Ljava/lang/String;Ljava/lang/String;)V", text, title);
+    call_activity_string_in2(
+        "rnShareText",
+        "(Ljava/lang/String;Ljava/lang/String;)V",
+        text,
+        title,
+    );
 }
 
 pub fn open_url(url: &str) {
@@ -161,7 +174,9 @@ pub fn request_biometric(request_id: i64, title: &str) {
     let Ok(mut env) = b.vm.attach_current_thread() else {
         return;
     };
-    let Ok(jt) = env.new_string(title) else { return };
+    let Ok(jt) = env.new_string(title) else {
+        return;
+    };
     let _ = env.call_method(
         &b.activity,
         "rnRequestBiometric",
@@ -221,8 +236,12 @@ pub fn video_thumbnail(src_path: &str, out_path: &str) -> bool {
     let Ok(mut env) = b.vm.attach_current_thread() else {
         return false;
     };
-    let Ok(a) = env.new_string(src_path) else { return false };
-    let Ok(c) = env.new_string(out_path) else { return false };
+    let Ok(a) = env.new_string(src_path) else {
+        return false;
+    };
+    let Ok(c) = env.new_string(out_path) else {
+        return false;
+    };
     match env.call_method(
         &b.activity,
         "rnVideoThumbnail",
@@ -408,7 +427,9 @@ pub extern "system" fn Java_dev_dioxus_main_MainActivity_nativeOnPermission(
     _request_id: jlong,
     granted: jboolean,
 ) {
-    super::push_permission_event(super::PermissionEvent::Notifications { granted: granted != 0 });
+    super::push_permission_event(super::PermissionEvent::Notifications {
+        granted: granted != 0,
+    });
 }
 
 /// Called by the alarm receiver after an alarm fires: returns the next

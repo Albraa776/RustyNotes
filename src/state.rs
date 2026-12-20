@@ -11,8 +11,8 @@ use rnotes_core::backup::{
     self, is_backup_due, kind_for_frequency, DecodedSnapshot, SnapshotFileInfo, SnapshotKind,
 };
 use rnotes_core::crypto::{
-    decrypt_with_key, derive_key, encrypt_with_pin, reencrypt_with_pin, validate_pin, EncryptedBlob,
-    KdfParams, VAULT_AAD,
+    decrypt_with_key, derive_key, encrypt_with_pin, reencrypt_with_pin, validate_pin,
+    EncryptedBlob, KdfParams, VAULT_AAD,
 };
 use rnotes_core::markup;
 use rnotes_core::model::{new_id, now_ms, Alarm, MediaKind, MediaRef, Note, Template};
@@ -187,9 +187,16 @@ pub enum FilePurpose {
     ImportKeepZip,
     AttachMedia,
     PickRingtone,
-    ExportSnapshotBundle { kind: SnapshotKind, exclude_video: bool },
-    ExportNoteMd { note_id: String },
-    ExportNoteZip { note_id: String },
+    ExportSnapshotBundle {
+        kind: SnapshotKind,
+        exclude_video: bool,
+    },
+    ExportNoteMd {
+        note_id: String,
+    },
+    ExportNoteZip {
+        note_id: String,
+    },
 }
 
 static REQUEST_COUNTER: AtomicI64 = AtomicI64::new(1);
@@ -237,7 +244,10 @@ pub fn start_export_snapshot(kind: SnapshotKind, exclude_video: bool) {
     match storage::build_full_bundle(kind, exclude_video, now) {
         Ok((file_name, bytes)) => match storage::write_bridge_out(&file_name, &bytes) {
             Ok(tmp) => {
-                let id = register_request(FilePurpose::ExportSnapshotBundle { kind, exclude_video });
+                let id = register_request(FilePurpose::ExportSnapshotBundle {
+                    kind,
+                    exclude_video,
+                });
                 platform::save_document(id, &file_name, "application/octet-stream", &tmp);
             }
             Err(e) => {
@@ -250,12 +260,16 @@ pub fn start_export_snapshot(kind: SnapshotKind, exclude_video: bool) {
 }
 
 pub fn start_export_note_md(note_id: &str, with_zip: bool) {
-    let Some(note) = find_note_by_id(note_id) else { return };
+    let Some(note) = find_note_by_id(note_id) else {
+        return;
+    };
     let md = storage::note_to_markdown(&note, true, &fmt_date(now()));
     if !with_zip {
         let file_name = format!("{}.md", safe_file_stem(&note.display_title()));
         if let Ok(tmp) = storage::write_bridge_out(&file_name, md.as_bytes()) {
-            let id = register_request(FilePurpose::ExportNoteMd { note_id: note_id.to_string() });
+            let id = register_request(FilePurpose::ExportNoteMd {
+                note_id: note_id.to_string(),
+            });
             platform::save_document(id, &file_name, "text/markdown", &tmp);
         }
         return;
@@ -265,7 +279,10 @@ pub fn start_export_note_md(note_id: &str, with_zip: bool) {
     {
         let mut zw = zip::ZipWriter::new(&mut cursor);
         let opts = zip::write::SimpleFileOptions::default();
-        let _ = zw.start_file(format!("{}.md", safe_file_stem(&note.display_title())), opts);
+        let _ = zw.start_file(
+            format!("{}.md", safe_file_stem(&note.display_title())),
+            opts,
+        );
         use std::io::Write as _;
         let _ = zw.write_all(md.as_bytes());
         for a in &note.attachments {
@@ -280,7 +297,9 @@ pub fn start_export_note_md(note_id: &str, with_zip: bool) {
     let bytes = cursor.into_inner();
     let file_name = format!("{}.zip", safe_file_stem(&note.display_title()));
     if let Ok(tmp) = storage::write_bridge_out(&file_name, &bytes) {
-        let id = register_request(FilePurpose::ExportNoteZip { note_id: note_id.to_string() });
+        let id = register_request(FilePurpose::ExportNoteZip {
+            note_id: note_id.to_string(),
+        });
         platform::save_document(id, &file_name, "application/zip", &tmp);
     }
 }
@@ -313,11 +332,27 @@ pub fn find_note_by_id(id: &str) -> Option<Note> {
 // ----------------------------------------------------------------------
 
 const AR_MONTHS: [&str; 12] = [
-    "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر",
-    "نوفمبر", "ديسمبر",
+    "يناير",
+    "فبراير",
+    "مارس",
+    "أبريل",
+    "مايو",
+    "يونيو",
+    "يوليو",
+    "أغسطس",
+    "سبتمبر",
+    "أكتوبر",
+    "نوفمبر",
+    "ديسمبر",
 ];
 const AR_WEEKDAYS: [&str; 7] = [
-    "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد",
+    "الاثنين",
+    "الثلاثاء",
+    "الأربعاء",
+    "الخميس",
+    "الجمعة",
+    "السبت",
+    "الأحد",
 ];
 
 use chrono::Timelike;
@@ -435,9 +470,7 @@ pub fn refresh_templates(app: App) {
 }
 
 pub fn refresh_upcoming(app: App) {
-    let up = storage::store()
-        .upcoming_alarms(now())
-        .unwrap_or_default();
+    let up = storage::store().upcoming_alarms(now()).unwrap_or_default();
     app.upcoming.set(up);
 }
 
@@ -523,10 +556,7 @@ pub fn open_editor_from_template(app: App, template_id: &str, in_vault: bool) {
     if app.editor().is_some() {
         save_editor(app);
     }
-    let tpl = app
-        .templates()
-        .into_iter()
-        .find(|t| t.id == template_id);
+    let tpl = app.templates().into_iter().find(|t| t.id == template_id);
     let now = now();
     let pos = storage::store().next_position().unwrap_or(1.0);
     let mut n = Note::new(now, pos);
@@ -622,7 +652,12 @@ pub fn save_editor(app: App) -> bool {
         let Some(mut session) = app.vault_session().map(|s| (*s).clone()) else {
             return false;
         };
-        if let Some(existing) = session.content.notes.iter_mut().find(|n| n.id == ed.note.id) {
+        if let Some(existing) = session
+            .content
+            .notes
+            .iter_mut()
+            .find(|n| n.id == ed.note.id)
+        {
             *existing = ed.note.clone();
         } else {
             session.content.notes.push(ed.note.clone());
@@ -785,9 +820,12 @@ pub fn save_vault_content(app: App, content: &VaultContent) -> Result<(), String
         return Err("vault_locked".to_string());
     };
     let json = serde_json::to_vec(content).map_err(|e| e.to_string())?;
-    let blob = rnotes_core::crypto::encrypt_with_key(&session.key, &json, VAULT_AAD, session.kdf.clone())
+    let blob =
+        rnotes_core::crypto::encrypt_with_key(&session.key, &json, VAULT_AAD, session.kdf.clone())
+            .map_err(|e| e.to_string())?;
+    storage::store()
+        .set_vault_blob(&blob)
         .map_err(|e| e.to_string())?;
-    storage::store().set_vault_blob(&blob).map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -797,7 +835,9 @@ pub fn vault_setup(app: App, pin: &str) -> Result<(), String> {
     let content = VaultContent::default();
     let json = serde_json::to_vec(&content).map_err(|e| e.to_string())?;
     let blob = encrypt_with_pin(pin, &json, VAULT_AAD).map_err(|e| e.to_string())?;
-    storage::store().set_vault_blob(&blob).map_err(|e| e.to_string())?;
+    storage::store()
+        .set_vault_blob(&blob)
+        .map_err(|e| e.to_string())?;
     let key = derive_key(pin, &blob.kdf).map_err(|e| e.to_string())?;
     app.vault_session.set(Some(Rc::new(VaultSession {
         key,
@@ -973,13 +1013,16 @@ pub fn vault_lock(app: App) {
 
 /// Change the vault PIN (requires the vault to be unlocked).
 pub fn vault_change_pin(app: App, old_pin: &str, new_pin: &str) -> Result<(), String> {
-    validate_pin(new_pin).map_err(|_| "يجب أن يتكون الرمز الجديد من 9 أرقام على الأقل".to_string())?;
+    validate_pin(new_pin)
+        .map_err(|_| "يجب أن يتكون الرمز الجديد من 9 أرقام على الأقل".to_string())?;
     let Some(blob) = vault_blob() else {
         return Err("الخزنة غير مهيأة".to_string());
     };
     let new_blob = reencrypt_with_pin(&blob, old_pin, new_pin, VAULT_AAD)
         .map_err(|_| "الرمز الحالي غير صحيح".to_string())?;
-    storage::store().set_vault_blob(&new_blob).map_err(|e| e.to_string())?;
+    storage::store()
+        .set_vault_blob(&new_blob)
+        .map_err(|e| e.to_string())?;
     // Re-derive the session key with the new PIN.
     if let Some(session) = app.vault_session() {
         let key = derive_key(new_pin, &new_blob.kdf).map_err(|e| e.to_string())?;
@@ -1012,7 +1055,10 @@ pub fn move_note_to_vault(app: App, note_id: &str) {
         let mpath = storage::media_dir().join(a.file_name());
         if let Ok(data) = std::fs::read(&mpath) {
             if !session.content.media.iter().any(|m| m.meta.hash == a.hash) {
-                session.content.media.push(VaultMedia::from_bytes(a.clone(), &data));
+                session
+                    .content
+                    .media
+                    .push(VaultMedia::from_bytes(a.clone(), &data));
             }
         }
     }
@@ -1065,7 +1111,12 @@ pub fn move_note_out_of_vault(app: App, note_id: &str) {
     }
     for a in &note.attachments {
         if !still_used.contains(&a.hash) {
-            if let Some(pos) = session.content.media.iter().position(|m| m.meta.hash == a.hash) {
+            if let Some(pos) = session
+                .content
+                .media
+                .iter()
+                .position(|m| m.meta.hash == a.hash)
+            {
                 let vm = session.content.media.remove(pos);
                 if let Ok(bytes) = vm.bytes() {
                     let _ = std::fs::create_dir_all(storage::media_dir());
@@ -1073,7 +1124,10 @@ pub fn move_note_out_of_vault(app: App, note_id: &str) {
                     if a.kind == MediaKind::Image {
                         if let Ok(img) = image::load_from_memory(&bytes) {
                             // create thumbnails/display via re-import helper
-                            let _ = storage::import_media(&storage::media_dir().join(a.file_name()), &a.name);
+                            let _ = storage::import_media(
+                                &storage::media_dir().join(a.file_name()),
+                                &a.name,
+                            );
                         }
                     } else {
                         let thumb = storage::thumbs_dir().join(format!("{}.jpg", a.hash));
@@ -1113,7 +1167,10 @@ pub fn delete_vault_note(app: App, note_id: &str) {
             used.push(a.hash.clone());
         }
     }
-    session.content.media.retain(|m| used.contains(&m.meta.hash));
+    session
+        .content
+        .media
+        .retain(|m| used.contains(&m.meta.hash));
     if save_vault_content(app, &session.content).is_ok() {
         let _ = storage::store().delete_note(&removed.id);
         app.vault_note_count.set(session.content.notes.len());
@@ -1129,7 +1186,11 @@ pub fn delete_vault_note(app: App, note_id: &str) {
 
 /// Append a media embed line to the editor note body.
 pub fn append_media_embed(app: App, m: &MediaRef) {
-    let label = if m.kind == MediaKind::Video { "فيديو" } else { "صورة" };
+    let label = if m.kind == MediaKind::Video {
+        "فيديو"
+    } else {
+        "صورة"
+    };
     let embed = format!("\n![{label}](rnotes://media/{})\n", m.file_name());
     editor_update(app, |note| {
         note.body.push_str(&embed);
@@ -1154,14 +1215,18 @@ pub fn attach_media_file(app: App, path: &str, name: &str) {
                 let data = std::fs::read(&mpath).unwrap_or_default();
                 if let Some(mut session) = app.vault_session().map(|s| (*s).clone()) {
                     if !session.content.media.iter().any(|x| x.meta.hash == m.hash) {
-                        session.content.media.push(VaultMedia::from_bytes(m.clone(), &data));
+                        session
+                            .content
+                            .media
+                            .push(VaultMedia::from_bytes(m.clone(), &data));
                     }
                     if save_vault_content(app, &session.content).is_ok() {
                         app.vault_session.set(Some(Rc::new(session)));
                     }
                 }
                 let _ = std::fs::remove_file(&mpath);
-                let _ = std::fs::remove_file(storage::display_dir().join(format!("{}.jpg", m.hash)));
+                let _ =
+                    std::fs::remove_file(storage::display_dir().join(format!("{}.jpg", m.hash)));
                 let _ = std::fs::remove_file(storage::thumbs_dir().join(format!("{}.jpg", m.hash)));
             }
             append_media_embed(app, &m);
@@ -1386,8 +1451,8 @@ pub fn preview_unlock_vault(app: App, pin: &str) -> Result<(), String> {
         return Err("هذه النسخة لا تحتوي خزنة".to_string());
     };
     let key = derive_key(pin, &blob.kdf).map_err(|e| e.to_string())?;
-    let json = decrypt_with_key(&blob, &key, VAULT_AAD)
-        .map_err(|_| "رمز الخزنة غير صحيح".to_string())?;
+    let json =
+        decrypt_with_key(&blob, &key, VAULT_AAD).map_err(|_| "رمز الخزنة غير صحيح".to_string())?;
     let content: VaultContent =
         serde_json::from_slice(&json).map_err(|_| "محتوى الخزنة تالف".to_string())?;
     p.vault = Some(Rc::new(content));

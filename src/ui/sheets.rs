@@ -24,7 +24,12 @@ pub fn target_note(app: App) -> Option<(rnotes_core::model::Note, bool, bool)> {
         state::find_note_by_id(&id).map(|n| (n, false, false))
     } else {
         let s = app.vault_session()?;
-        s.content.notes.iter().find(|n| n.id == id).cloned().map(|n| (n, true, false))
+        s.content
+            .notes
+            .iter()
+            .find(|n| n.id == id)
+            .cloned()
+            .map(|n| (n, true, false))
     }
 }
 
@@ -65,7 +70,9 @@ pub fn with_target_note(app: App, f: impl FnOnce(&mut rnotes_core::model::Note))
 #[component]
 pub fn ColorsSheet() -> Element {
     let app = use_context::<App>();
-    let current = target_note(app).map(|(n, _, _)| n.color).unwrap_or_default();
+    let current = target_note(app)
+        .map(|(n, _, _)| n.color)
+        .unwrap_or_default();
     rsx! {
         SheetShell {
             title: "لون البطاقة".to_string(),
@@ -90,7 +97,10 @@ pub fn ColorsSheet() -> Element {
 #[component]
 fn ColorSwatch(color_key: String, name: String, selected: bool) -> Element {
     let app = use_context::<App>();
-    let cls = format!("color-swatch color-{color_key}{}", if selected { " selected" } else { "" });
+    let cls = format!(
+        "color-swatch color-{color_key}{}",
+        if selected { " selected" } else { "" }
+    );
     let key = color_key.clone();
     rsx! {
         button {
@@ -121,7 +131,10 @@ pub fn LabelsSheet() -> Element {
         let ls = app.labels();
         (t, ls)
     };
-    let selected: Vec<String> = target.as_ref().map(|(n, _, _)| n.labels.clone()).unwrap_or_default();
+    let selected: Vec<String> = target
+        .as_ref()
+        .map(|(n, _, _)| n.labels.clone())
+        .unwrap_or_default();
     let mut new_label = use_signal(String::new);
     let all = labels;
 
@@ -477,7 +490,11 @@ pub fn SortFilterSheet() -> Element {
 #[component]
 fn SortRow(label: String, active: bool, mode: SortMode) -> Element {
     let app = use_context::<App>();
-    let cls = if active { "sort-row active" } else { "sort-row" };
+    let cls = if active {
+        "sort-row active"
+    } else {
+        "sort-row"
+    };
     rsx! {
         button {
             class: "{cls}",
@@ -570,7 +587,11 @@ fn FilterToggle(label: String, icon: &'static str, kind: FilterKind) -> Element 
 #[component]
 fn LabelFilterChip(name: String, active: bool) -> Element {
     let app = use_context::<App>();
-    let cls = if active { "chip chip-label active" } else { "chip chip-label" };
+    let cls = if active {
+        "chip chip-label active"
+    } else {
+        "chip chip-label"
+    };
     let n = name.clone();
     rsx! {
         button {
