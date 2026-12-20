@@ -110,16 +110,15 @@ pub fn derive_key(pin: &str, kdf: &KdfParams) -> Result<[u8; 32]> {
     Ok(key)
 }
 
-/// Encrypt `plaintext` with a key derived from `pin` using the given KDF
-/// parameters.
-pub fn encrypt_with_params(
-    pin: &str,
+/// Encrypt `plaintext` with an already-derived 32-byte key (fresh nonce).
+/// The `kdf` metadata is stored alongside so the PIN can re-derive the key.
+pub fn encrypt_with_key(
+    key: &[u8; 32],
     plaintext: &[u8],
     aad: &[u8],
     kdf: KdfParams,
 ) -> Result<EncryptedBlob> {
-    let key = derive_key(pin, &kdf)?;
-    let cipher = XChaCha20Poly1305::new_from_slice(&key)
+    let cipher = XChaCha20Poly1305::new_from_slice(key)
         .map_err(|e| CoreError::Crypto(format!("cipher init failed: {e}")))?;
     let nonce_bytes = random_bytes(24)?;
     let nonce = XNonce::from_slice(&nonce_bytes);
@@ -140,19 +139,29 @@ pub fn encrypt_with_params(
     })
 }
 
+/// Encrypt `plaintext` with a key derived from `pin` using the given KDF
+/// parameters.
+pub fn encrypt_with_params(
+    pin: &str,
+    plaintext: &[u8],
+    aad: &[u8],
+    kdf: KdfParams,
+) -> Result<EncryptedBlob> {
+    let key = derive_key(pin, &kdf)?;
+    encrypt_with_key(&key, plaintext, aad, kdf)
+}
+
 /// Encrypt `plaintext` with a key derived from `pin` using default KDF costs.
 pub fn encrypt_with_pin(pin: &str, plaintext: &[u8], aad: &[u8]) -> Result<EncryptedBlob> {
     encrypt_with_params(pin, plaintext, aad, KdfParams::generate()?)
 }
 
-/// Decrypt `blob` with `pin`. Returns [`CoreError::Crypto`] with the message
-/// `wrong_pin_or_corrupt` when the PIN is wrong or the data was tampered with.
-pub fn decrypt_with_pin(blob: &EncryptedBlob, pin: &str, aad: &[u8]) -> Result<Vec<u8>> {
+/// Decrypt `blob` with an already-derived 32-byte key.
+pub fn decrypt_with_key(blob: &EncryptedBlob, key: &[u8; 32], aad: &[u8]) -> Result<Vec<u8>> {
     if blob.version != 1 {
         return Err(CoreError::Crypto("unsupported_vault_version".to_string()));
     }
-    let key = derive_key(pin, &blob.kdf)?;
-    let cipher = XChaCha20Poly1305::new_from_slice(&key)
+    let cipher = XChaCha20Poly1305::new_from_slice(key)
         .map_err(|e| CoreError::Crypto(format!("cipher init failed: {e}")))?;
     let nonce_bytes = B64
         .decode(&blob.nonce_b64)
@@ -163,7 +172,7 @@ pub fn decrypt_with_pin(blob: &EncryptedBlob, pin: &str, aad: &[u8]) -> Result<V
     let ciphertext = B64
         .decode(&blob.ciphertext_b64)
         .map_err(|e| CoreError::Crypto(format!("invalid ciphertext: {e}")))?;
-    let plaintext = cipher
+    cipher
         .decrypt(
             XNonce::from_slice(&nonce_bytes),
             Payload {
@@ -171,8 +180,17 @@ pub fn decrypt_with_pin(blob: &EncryptedBlob, pin: &str, aad: &[u8]) -> Result<V
                 aad,
             },
         )
-        .map_err(|_| CoreError::Crypto("wrong_pin_or_corrupt".to_string()))?;
-    Ok(plaintext)
+        .map_err(|_| CoreError::Crypto("wrong_pin_or_corrupt".to_string()))
+}
+
+/// Decrypt `blob` with `pin`. Returns [`CoreError::Crypto`] with the message
+/// `wrong_pin_or_corrupt` when the PIN is wrong or the data was tampered with.
+pub fn decrypt_with_pin(blob: &EncryptedBlob, pin: &str, aad: &[u8]) -> Result<Vec<u8>> {
+    if blob.version != 1 {
+        return Err(CoreError::Crypto("unsupported_vault_version".to_string()));
+    }
+    let key = derive_key(pin, &blob.kdf)?;
+    decrypt_with_key(blob, &key, aad)
 }
 
 /// Re-encrypt a blob with a new PIN (fresh salt and nonce).

@@ -224,7 +224,7 @@ impl Default for QuietHours {
 }
 
 /// Settings of the encrypted vault (secrets themselves live in the vault blob).
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(default)]
 pub struct VaultSettings {
     /// Whether biometric unlock (fingerprint / device lock) is enabled.
@@ -235,17 +235,6 @@ pub struct VaultSettings {
     pub failed_attempts: u32,
     /// When throttling ends (epoch ms).
     pub locked_until: Option<i64>,
-}
-
-impl Default for VaultSettings {
-    fn default() -> Self {
-        Self {
-            biometric_enabled: false,
-            auto_lock_seconds: 0,
-            failed_attempts: 0,
-            locked_until: None,
-        }
-    }
 }
 
 /// All application settings, persisted as one JSON document.

@@ -132,6 +132,9 @@ pub struct SnapshotPayload {
     /// Metadata of every media file referenced by the notes (or the vault).
     #[serde(default)]
     pub media: Vec<MediaRef>,
+    /// User-created templates (built-in templates ship with the app).
+    #[serde(default)]
+    pub templates: Vec<crate::model::Template>,
 }
 
 /// One media file embedded in a full export bundle.
@@ -204,11 +207,13 @@ pub fn unique_snapshot_id(dir: &Path, base: &str) -> String {
     }
 }
 
-/// Build the payload of a snapshot from the current notes and vault blob.
+/// Build the payload of a snapshot from the current notes, vault blob and
+/// custom templates.
 pub fn build_snapshot_payload(
     notes: &[Note],
     vault: Option<EncryptedBlob>,
     include_trashed: bool,
+    templates: Vec<crate::model::Template>,
 ) -> SnapshotPayload {
     let mut out_notes: Vec<Note> = Vec::new();
     let mut media: Vec<MediaRef> = Vec::new();
@@ -230,6 +235,7 @@ pub fn build_snapshot_payload(
         notes: out_notes,
         vault,
         media,
+        templates: templates.into_iter().filter(|t| !t.builtin).collect(),
     }
 }
 
@@ -705,7 +711,6 @@ pub fn is_backup_due(s: &BackupSettings, now_ms: i64) -> bool {
 mod tests {
     use super::*;
     use crate::model::{Alarm, MediaKind, MediaRef};
-    use chrono::TimeZone;
 
     fn local_ms(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> i64 {
         crate::alarm::ms_from_local(
@@ -755,6 +760,7 @@ mod tests {
                 duration_ms: None,
                 added_at: 1,
             }],
+            templates: vec![],
         }
     }
 
@@ -879,10 +885,10 @@ mod tests {
         v.id = "vault-note".into();
         v.vault = true;
         notes.push(v);
-        let p = build_snapshot_payload(&notes, None, false);
+        let p = build_snapshot_payload(&notes, None, false, vec![]);
         assert_eq!(p.notes.len(), 2); // trashed excluded, vault excluded
         assert!(p.notes.iter().all(|n| !n.is_trashed() && !n.vault));
-        let p2 = build_snapshot_payload(&notes, None, true);
+        let p2 = build_snapshot_payload(&notes, None, true, vec![]);
         assert_eq!(p2.notes.len(), 3);
         assert_eq!(p2.media.len(), 1); // deduplicated
     }
@@ -1046,8 +1052,6 @@ mod tests {
         s.enabled = false;
         assert!(!is_backup_due(&s, nov));
 
-        // silence unused import warning in some cfgs
-        let _ = Local.timestamp_opt(0, 0);
         assert_eq!(
             kind_for_frequency(BackupFrequency::Monthly),
             Some(SnapshotKind::Monthly)

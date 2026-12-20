@@ -193,10 +193,7 @@ pub fn score_note(note: &Note, tokens: &[String]) -> Option<i64> {
             bump(field_score(a, token, 4));
         }
         // Hashtags typed as "#tag" become token "tag" after normalization.
-        match best {
-            Some(v) => total += v,
-            None => return None,
-        }
+        total += best?;
     }
     Some(total)
 }

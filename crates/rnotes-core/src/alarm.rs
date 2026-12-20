@@ -179,7 +179,7 @@ fn next_monthly(anchor: i64, days: &[u8], now_ms: i64) -> Option<i64> {
             let day = (d as u32).min(dim);
             if let Some(date) = NaiveDate::from_ymd_opt(year, month, day) {
                 if let Some(ms) = local_ms(date, time) {
-                    if ms > now_ms && ms >= anchor && best.map_or(true, |b| ms < b) {
+                    if ms > now_ms && ms >= anchor && best.is_none_or(|b| ms < b) {
                         best = Some(ms);
                     }
                 }
@@ -205,8 +205,8 @@ fn next_yearly(anchor: i64, month: u32, day: u32, now_ms: i64) -> Option<i64> {
     let anchor_dt = local_from_ms(anchor).naive_local();
     let time = NaiveTime::from_hms_opt(anchor_dt.hour(), anchor_dt.minute(), anchor_dt.second())?;
     let now_dt = local_from_ms(now_ms).naive_local();
-    let mut year = anchor_dt.year().max(now_dt.year());
-    for _ in 0..=100 {
+    let start_year = anchor_dt.year().max(now_dt.year());
+    for year in start_year..=start_year + 100 {
         let dim = days_in_month(year, month);
         let d = day.min(dim);
         if let Some(date) = NaiveDate::from_ymd_opt(year, month, d) {
@@ -216,7 +216,6 @@ fn next_yearly(anchor: i64, month: u32, day: u32, now_ms: i64) -> Option<i64> {
                 }
             }
         }
-        year += 1;
     }
     None
 }

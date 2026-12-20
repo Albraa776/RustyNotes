@@ -706,16 +706,12 @@ fn strip_block_prefix(line: &str) -> String {
         return String::new();
     }
     // Blockquote markers
-    loop {
-        if let Some(rest) = s.strip_prefix('>') {
-            s = rest.trim_start();
-        } else {
-            break;
-        }
+    while let Some(rest) = s.strip_prefix('>') {
+        s = rest.trim_start();
     }
     // Headings
     let hashes = s.bytes().take_while(|&b| b == b'#').count();
-    if hashes >= 1 && hashes <= 6 {
+    if (1..=6).contains(&hashes) {
         let rest = &s[hashes..];
         if rest.starts_with(' ') || rest.is_empty() {
             s = rest.trim_start();
