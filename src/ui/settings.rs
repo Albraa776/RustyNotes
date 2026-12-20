@@ -64,6 +64,11 @@ pub fn SettingsView() -> Element {
     let is_monthly = freq == BackupFrequency::Monthly;
     let is_yearly = freq == BackupFrequency::Yearly;
     let vault_configured = state::vault_configured();
+    let yearly_retention_label: String = if s.backup.retention_yearly == 0 {
+        "كله".to_string()
+    } else {
+        s.backup.retention_yearly.to_string()
+    };
 
     rsx! {
         div { class: "screen settings-screen",
@@ -268,7 +273,7 @@ pub fn SettingsView() -> Element {
                                 }
                             }
                         }
-                        p { class: "muted-note", "يعمل المنبّه في الخلفية دون أي إشعار أو صوت، ويعوّض أي نسخة فائتة عند فتح التطبيق. الاحتفاظ: يومي {s.backup.retention_daily} • أسبوعي {s.backup.retention_weekly} • شهري {s.backup.retention_monthly} • سنوي {if s.backup.retention_yearly == 0 { "كله".to_string() } else { s.backup.retention_yearly.to_string() }}." }
+                        p { class: "muted-note", "يعمل المنبّه في الخلفية دون أي إشعار أو صوت، ويعوّض أي نسخة فائتة عند فتح التطبيق. الاحتفاظ: يومي {s.backup.retention_daily} • أسبوعي {s.backup.retention_weekly} • شهري {s.backup.retention_monthly} • سنوي {yearly_retention_label}." }
                         if is_backup_due(&s.backup, state::now()) {
                             button {
                                 class: "btn btn-small",

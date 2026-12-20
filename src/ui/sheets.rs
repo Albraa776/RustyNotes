@@ -327,6 +327,7 @@ pub fn TemplateEditSheet() -> Element {
     let Some(tpl) = app.template_edit() else {
         return rsx! {};
     };
+    let placeholder_hint = "العنوان المبدئي (يمكن استخدام {{التاريخ}})";
     rsx! {
         SheetShell {
             title: if tpl.name.is_empty() { "قالب جديد".to_string() } else { format!("تعديل: {}", tpl.name) },
@@ -356,7 +357,7 @@ pub fn TemplateEditSheet() -> Element {
                         app.template_edit.set(t);
                     },
                 }
-                label { class: "field-label", "العنوان المبدئي (يمكن استخدام {{التاريخ}})" }
+                label { class: "field-label", "{placeholder_hint}" }
                 input {
                     r#type: "text",
                     class: "text-input",

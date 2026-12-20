@@ -364,8 +364,8 @@ pub fn render_markdown(source: &str, code_theme: CodeTheme, media: &dyn MediaRes
                     // task item; scan a few events ahead (skipping whitespace
                     // text nodes) to detect it.
                     let mut is_task = false;
-                    for k in idx + 1..events.len().min(idx + 5) {
-                        match &events[k] {
+                    for ev in events.iter().skip(idx + 1).take(4) {
+                        match ev {
                             Event::TaskListMarker(_) => {
                                 is_task = true;
                                 break;
