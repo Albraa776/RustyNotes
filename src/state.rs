@@ -237,12 +237,12 @@ impl App {
         self.lightbox.read().clone()
     }
     pub fn action_note(&self) -> Option<(String, bool)> {
-        *self.action_note.read()
+        self.action_note.read().clone()
     }
 }
 
 /// Toast helper.
-pub fn toast(app: App, msg: impl Into<String>) {
+pub fn toast(mut app: App, msg: impl Into<String>) {
     app.toast.set(Some((msg.into(), now())));
 }
 
@@ -522,7 +522,7 @@ pub fn fmt_countdown(target_ms: i64, now: i64) -> String {
 // Refreshing data from the store
 // ----------------------------------------------------------------------
 
-pub fn refresh_notes(app: App) {
+pub fn refresh_notes(mut app: App) {
     let store = storage::store();
     let notes = store.list_notes().unwrap_or_default();
     let labels = store.all_labels().unwrap_or_default();
@@ -532,22 +532,22 @@ pub fn refresh_notes(app: App) {
     app.stats.set(stats);
 }
 
-pub fn refresh_backups(app: App) {
+pub fn refresh_backups(mut app: App) {
     let files = backup::list_snapshot_files(&storage::backups_dir()).unwrap_or_default();
     app.backup_files.set(files);
 }
 
-pub fn refresh_templates(app: App) {
+pub fn refresh_templates(mut app: App) {
     let t = storage::store().all_templates().unwrap_or_default();
     app.templates.set(t);
 }
 
-pub fn refresh_upcoming(app: App) {
+pub fn refresh_upcoming(mut app: App) {
     let up = storage::store().upcoming_alarms(now()).unwrap_or_default();
     app.upcoming.set(up);
 }
 
-pub fn refresh_all(app: App) {
+pub fn refresh_all(mut app: App) {
     refresh_notes(app);
     refresh_backups(app);
     refresh_templates(app);
@@ -558,7 +558,7 @@ pub fn refresh_all(app: App) {
 }
 
 /// Called once at startup.
-pub fn boot(app: App) {
+pub fn boot(mut app: App) {
     if app.booted() {
         return;
     }
@@ -590,7 +590,7 @@ pub fn boot(app: App) {
     }
 }
 
-pub fn save_settings(app: App, new_settings: AppSettings) {
+pub fn save_settings(mut app: App, new_settings: AppSettings) {
     if storage::store().save_settings(&new_settings).is_ok() {
         app.settings.set(new_settings);
         storage::reschedule_os_alarms();
@@ -601,7 +601,7 @@ pub fn save_settings(app: App, new_settings: AppSettings) {
 // Editor actions
 // ----------------------------------------------------------------------
 
-pub fn open_editor_new(app: App, in_vault: bool) {
+pub fn open_editor_new(mut app: App, in_vault: bool) {
     if in_vault && app.vault_session().is_none() {
         toast(app, "افتح الخزنة أولاً");
         return;
@@ -625,7 +625,7 @@ pub fn open_editor_new(app: App, in_vault: bool) {
     app.lightbox.set(None);
 }
 
-pub fn open_editor_from_template(app: App, template_id: &str, in_vault: bool) {
+pub fn open_editor_from_template(mut app: App, template_id: &str, in_vault: bool) {
     if app.editor().is_some() {
         save_editor(app);
     }
@@ -656,7 +656,7 @@ pub fn open_editor_from_template(app: App, template_id: &str, in_vault: bool) {
 }
 
 /// Open an existing note (from live notes or unlocked vault) in the editor.
-pub fn open_editor_existing(app: App, note_id: &str) {
+pub fn open_editor_existing(mut app: App, note_id: &str) {
     if app.editor().is_some() {
         save_editor(app);
     }
@@ -694,7 +694,7 @@ pub fn open_editor_existing(app: App, note_id: &str) {
 }
 
 /// Mark the editor as dirty and update the note copy inside the signal.
-pub fn editor_update(app: App, f: impl FnOnce(&mut Note)) {
+pub fn editor_update(mut app: App, f: impl FnOnce(&mut Note)) {
     let mut ed_sig = app.editor;
     let mut guard = ed_sig.write();
     if let Some(ed) = guard.as_mut() {
@@ -704,7 +704,7 @@ pub fn editor_update(app: App, f: impl FnOnce(&mut Note)) {
 }
 
 /// Persist the currently open editor note (if dirty). Returns true on change.
-pub fn save_editor(app: App) -> bool {
+pub fn save_editor(mut app: App) -> bool {
     let Some(ed) = app.editor() else { return false };
     if !ed.dirty && !ed.is_new {
         return false;
@@ -762,7 +762,7 @@ pub fn save_editor(app: App) -> bool {
 }
 
 /// Close the editor (saving first). Empty new notes are simply discarded.
-pub fn close_editor(app: App) {
+pub fn close_editor(mut app: App) {
     save_editor(app);
     // Discard a purely empty new note that was never saved.
     if let Some(ed) = app.editor() {
@@ -781,7 +781,7 @@ pub fn close_editor(app: App) {
 }
 
 /// Toggle a checklist item of a note (live notes or vault notes).
-pub fn toggle_task_live(app: App, note_id: &str, index: usize, in_vault: bool) {
+pub fn toggle_task_live(mut app: App, note_id: &str, index: usize, in_vault: bool) {
     let now = now();
     if !in_vault {
         if let Ok(Some(updated)) = storage::store().toggle_task(note_id, index, now) {
@@ -829,7 +829,7 @@ pub fn toggle_task_live(app: App, note_id: &str, index: usize, in_vault: bool) {
 }
 
 /// Delete a note permanently (from trash or direct delete).
-pub fn delete_note_forever(app: App, note_id: &str) {
+pub fn delete_note_forever(mut app: App, note_id: &str) {
     let _ = storage::store().delete_note(note_id);
     refresh_notes(app);
     refresh_upcoming(app);
@@ -838,7 +838,7 @@ pub fn delete_note_forever(app: App, note_id: &str) {
 }
 
 /// Move note to trash / restore from trash.
-pub fn set_trashed(app: App, note_id: &str, trashed: bool) {
+pub fn set_trashed(mut app: App, note_id: &str, trashed: bool) {
     let _ = storage::store().set_trashed(note_id, trashed, now());
     if !trashed {
         // Restoring a note also un-archives nothing; it goes back to active.
@@ -847,25 +847,25 @@ pub fn set_trashed(app: App, note_id: &str, trashed: bool) {
     refresh_upcoming(app);
 }
 
-pub fn set_archived(app: App, note_id: &str, archived: bool) {
+pub fn set_archived(mut app: App, note_id: &str, archived: bool) {
     let _ = storage::store().set_archived(note_id, archived, now());
     refresh_notes(app);
     storage::reschedule_os_alarms();
 }
 
-pub fn set_pinned(app: App, note_id: &str, pinned: bool) {
+pub fn set_pinned(mut app: App, note_id: &str, pinned: bool) {
     let _ = storage::store().set_pinned(note_id, pinned, now());
     refresh_notes(app);
 }
 
-pub fn duplicate_note(app: App, note_id: &str) {
+pub fn duplicate_note(mut app: App, note_id: &str) {
     let _ = storage::store().duplicate_note(note_id, now());
     refresh_notes(app);
     storage::reschedule_os_alarms();
     toast(app, "تم نسخ الملاحظة");
 }
 
-pub fn empty_trash(app: App) {
+pub fn empty_trash(mut app: App) {
     let notes = storage::store().list_notes().unwrap_or_default();
     for n in notes.iter().filter(|n| n.is_trashed()) {
         let _ = storage::store().delete_note(&n.id);
@@ -888,7 +888,7 @@ pub fn vault_configured() -> bool {
 }
 
 /// Encrypt `content` with the session key and store it.
-pub fn save_vault_content(app: App, content: &VaultContent) -> Result<(), String> {
+pub fn save_vault_content(mut app: App, content: &VaultContent) -> Result<(), String> {
     let Some(session) = app.vault_session().map(|s| (*s).clone()) else {
         return Err("vault_locked".to_string());
     };
@@ -903,7 +903,7 @@ pub fn save_vault_content(app: App, content: &VaultContent) -> Result<(), String
 }
 
 /// Create a brand-new vault protected by `pin`.
-pub fn vault_setup(app: App, pin: &str) -> Result<(), String> {
+pub fn vault_setup(mut app: App, pin: &str) -> Result<(), String> {
     validate_pin(pin).map_err(|_| "يجب أن يتكون الرمز من 9 أرقام على الأقل".to_string())?;
     let content = VaultContent::default();
     let json = serde_json::to_vec(&content).map_err(|e| e.to_string())?;
@@ -922,7 +922,7 @@ pub fn vault_setup(app: App, pin: &str) -> Result<(), String> {
 }
 
 /// Unlock the vault with the PIN. `Err` carries a user-facing message.
-pub fn vault_unlock_pin(app: App, pin: &str) -> Result<(), String> {
+pub fn vault_unlock_pin(mut app: App, pin: &str) -> Result<(), String> {
     let Some(blob) = vault_blob() else {
         return Err("الخزنة غير مهيأة".to_string());
     };
@@ -974,7 +974,7 @@ pub fn biometric_available() -> bool {
 }
 
 /// Request the biometric prompt; the result is handled in `process_events`.
-pub fn vault_request_biometric(app: App, for_preview: bool) {
+pub fn vault_request_biometric(mut app: App, for_preview: bool) {
     if !biometric_available() {
         app.vault_unlock_prompt.set(true);
         return;
@@ -998,7 +998,7 @@ fn take_biometric_purpose(id: i64) -> i64 {
     map.remove(&id).unwrap_or(0)
 }
 
-fn handle_biometric(app: App, id: i64, ok: bool) {
+fn handle_biometric(mut app: App, id: i64, ok: bool) {
     let purpose = take_biometric_purpose(id);
     if !ok {
         // Fingerprint failed/cancelled → always fall back to the PIN prompt.
@@ -1053,7 +1053,7 @@ fn handle_biometric(app: App, id: i64, ok: bool) {
 }
 
 /// Enable biometric quick-unlock for the currently unlocked vault.
-pub fn vault_enable_biometric(app: App) -> Result<(), String> {
+pub fn vault_enable_biometric(mut app: App) -> Result<(), String> {
     let Some(session) = app.vault_session() else {
         return Err("الخزنة مقفلة".to_string());
     };
@@ -1068,7 +1068,7 @@ pub fn vault_enable_biometric(app: App) -> Result<(), String> {
     Ok(())
 }
 
-pub fn vault_disable_biometric(app: App) {
+pub fn vault_disable_biometric(mut app: App) {
     let _ = std::fs::remove_file(storage::vault_bio_path());
     let mut s = app.settings();
     s.vault.biometric_enabled = false;
@@ -1076,7 +1076,7 @@ pub fn vault_disable_biometric(app: App) {
 }
 
 /// Lock the vault: drop the decrypted session from memory.
-pub fn vault_lock(app: App) {
+pub fn vault_lock(mut app: App) {
     app.vault_session.set(None);
     app.vault_unlock_prompt.set(false);
     if let Some(ed) = app.editor() {
@@ -1089,7 +1089,7 @@ pub fn vault_lock(app: App) {
 }
 
 /// Change the vault PIN (requires the vault to be unlocked).
-pub fn vault_change_pin(app: App, old_pin: &str, new_pin: &str) -> Result<(), String> {
+pub fn vault_change_pin(mut app: App, old_pin: &str, new_pin: &str) -> Result<(), String> {
     validate_pin(new_pin)
         .map_err(|_| "يجب أن يتكون الرمز الجديد من 9 أرقام على الأقل".to_string())?;
     let Some(blob) = vault_blob() else {
@@ -1118,7 +1118,7 @@ pub fn vault_change_pin(app: App, old_pin: &str, new_pin: &str) -> Result<(), St
 }
 
 /// Move a live note into the vault.
-pub fn move_note_to_vault(app: App, note_id: &str) {
+pub fn move_note_to_vault(mut app: App, note_id: &str) {
     let Some(mut session) = app.vault_session().map(|s| (*s).clone()) else {
         app.vault_unlock_prompt.set(true);
         toast(app, "افتح الخزنة أولاً");
@@ -1167,7 +1167,7 @@ pub fn move_note_to_vault(app: App, note_id: &str) {
 }
 
 /// Remove a note from the vault (back to normal notes).
-pub fn move_note_out_of_vault(app: App, note_id: &str) {
+pub fn move_note_out_of_vault(mut app: App, note_id: &str) {
     let Some(mut session) = app.vault_session().map(|s| (*s).clone()) else {
         return;
     };
@@ -1229,7 +1229,7 @@ pub fn move_note_out_of_vault(app: App, note_id: &str) {
 }
 
 /// Permanently delete a vault note.
-pub fn delete_vault_note(app: App, note_id: &str) {
+pub fn delete_vault_note(mut app: App, note_id: &str) {
     let Some(mut session) = app.vault_session().map(|s| (*s).clone()) else {
         return;
     };
@@ -1262,7 +1262,7 @@ pub fn delete_vault_note(app: App, note_id: &str) {
 // ----------------------------------------------------------------------
 
 /// Append a media embed line to the editor note body.
-pub fn append_media_embed(app: App, m: &MediaRef) {
+pub fn append_media_embed(mut app: App, m: &MediaRef) {
     let label = if m.kind == MediaKind::Video {
         "فيديو"
     } else {
@@ -1281,7 +1281,7 @@ pub fn append_media_embed(app: App, m: &MediaRef) {
 }
 
 /// Import one picked media file into the open editor.
-pub fn attach_media_file(app: App, path: &str, name: &str) {
+pub fn attach_media_file(mut app: App, path: &str, name: &str) {
     let Some(ed) = app.editor() else { return };
     match storage::import_media(&PathBuf::from(path), name) {
         Ok(m) => {
@@ -1316,7 +1316,7 @@ pub fn attach_media_file(app: App, path: &str, name: &str) {
 
 /// Remove an attachment from the open editor note (body embeds stay as
 /// missing-media chips until removed by the user).
-pub fn remove_attachment_from_editor(app: App, hash: &str) {
+pub fn remove_attachment_from_editor(mut app: App, hash: &str) {
     editor_update(app, |note| {
         note.attachments.retain(|a| a.hash != hash);
         if note.cover.as_deref() == Some(hash) {
@@ -1334,7 +1334,7 @@ pub fn remove_attachment_from_editor(app: App, hash: &str) {
 // ----------------------------------------------------------------------
 
 /// Apply the alarm draft (in editor) to the editor note.
-pub fn save_alarm_draft(app: App) {
+pub fn save_alarm_draft(mut app: App) {
     let Some(ed) = app.editor() else { return };
     let Some(mut draft) = ed.alarm_draft.clone() else {
         app.sheet.set(Sheet::None);
@@ -1354,7 +1354,7 @@ pub fn save_alarm_draft(app: App) {
     storage::reschedule_os_alarms();
 }
 
-pub fn delete_alarm_from_editor(app: App, alarm_id: &str) {
+pub fn delete_alarm_from_editor(mut app: App, alarm_id: &str) {
     editor_update(app, |note| {
         note.alarms.retain(|a| a.id != alarm_id);
     });
@@ -1367,7 +1367,7 @@ pub fn delete_alarm_from_editor(app: App, alarm_id: &str) {
 // Backups
 // ----------------------------------------------------------------------
 
-pub fn create_manual_backup(app: App) -> Option<SnapshotFileInfo> {
+pub fn create_manual_backup(mut app: App) -> Option<SnapshotFileInfo> {
     match storage::create_snapshot(SnapshotKind::Manual, now()) {
         Ok(info) => {
             refresh_backups(app);
@@ -1383,7 +1383,7 @@ pub fn create_manual_backup(app: App) -> Option<SnapshotFileInfo> {
     }
 }
 
-pub fn create_auto_backup_now(app: App, kind: SnapshotKind) -> bool {
+pub fn create_auto_backup_now(mut app: App, kind: SnapshotKind) -> bool {
     match storage::create_snapshot(kind, now()) {
         Ok(_) => {
             refresh_backups(app);
@@ -1394,7 +1394,7 @@ pub fn create_auto_backup_now(app: App, kind: SnapshotKind) -> bool {
     }
 }
 
-pub fn delete_backup(app: App, file_name: &str) {
+pub fn delete_backup(mut app: App, file_name: &str) {
     let path = storage::backups_dir().join(file_name);
     let _ = std::fs::remove_file(path);
     storage::gc_media();
@@ -1402,7 +1402,7 @@ pub fn delete_backup(app: App, file_name: &str) {
     toast(app, "تم حذف النسخة");
 }
 
-pub fn open_preview_local(app: App, file_name: &str) {
+pub fn open_preview_local(mut app: App, file_name: &str) {
     let path = storage::backups_dir().join(file_name);
     match backup::read_snapshot_file(&path) {
         Ok(dec) => {
@@ -1420,7 +1420,7 @@ pub fn open_preview_local(app: App, file_name: &str) {
     }
 }
 
-pub fn open_preview_decoded(app: App, dec: DecodedSnapshot, file_name: &str, imported: bool) {
+pub fn open_preview_decoded(mut app: App, dec: DecodedSnapshot, file_name: &str, imported: bool) {
     app.preview.set(Some(PreviewState {
         decoded: Rc::new(dec),
         source: if imported {
@@ -1436,12 +1436,12 @@ pub fn open_preview_decoded(app: App, dec: DecodedSnapshot, file_name: &str, imp
     }));
 }
 
-pub fn close_preview(app: App) {
+pub fn close_preview(mut app: App) {
     app.preview.set(None);
 }
 
 /// Restore the full snapshot being previewed. Takes a Safety snapshot first.
-pub fn restore_previewed_snapshot(app: App) -> Result<(), String> {
+pub fn restore_previewed_snapshot(mut app: App) -> Result<(), String> {
     let Some(p) = app.preview() else {
         return Err("لا توجد نسخة مفتوحة".to_string());
     };
@@ -1459,7 +1459,7 @@ pub fn restore_previewed_snapshot(app: App) -> Result<(), String> {
 }
 
 /// Restore one non-vault note from the previewed snapshot.
-pub fn restore_note_from_preview(app: App, note_id: &str) -> Result<(), String> {
+pub fn restore_note_from_preview(mut app: App, note_id: &str) -> Result<(), String> {
     let Some(p) = app.preview() else {
         return Err("لا توجد نسخة مفتوحة".to_string());
     };
@@ -1474,7 +1474,7 @@ pub fn restore_note_from_preview(app: App, note_id: &str) -> Result<(), String> 
 }
 
 /// Restore a vault note from the decrypted preview vault into the live vault.
-pub fn restore_vault_note_from_preview(app: App, note: &Note) -> Result<(), String> {
+pub fn restore_vault_note_from_preview(mut app: App, note: &Note) -> Result<(), String> {
     let Some(mut session) = app.vault_session().map(|s| (*s).clone()) else {
         return Err("افتح خزنتك أولاً لاستعادة ملاحظة إليها".to_string());
     };
@@ -1520,7 +1520,7 @@ pub fn restore_vault_note_from_preview(app: App, note: &Note) -> Result<(), Stri
 }
 
 /// Unlock the vault embedded in the previewed snapshot with the PIN.
-pub fn preview_unlock_vault(app: App, pin: &str) -> Result<(), String> {
+pub fn preview_unlock_vault(mut app: App, pin: &str) -> Result<(), String> {
     let Some(mut p) = app.preview() else {
         return Err("لا توجد نسخة مفتوحة".to_string());
     };
@@ -1541,7 +1541,7 @@ pub fn preview_unlock_vault(app: App, pin: &str) -> Result<(), String> {
 // Event pump (called periodically by the ticker)
 // ----------------------------------------------------------------------
 
-pub fn process_events(app: App) {
+pub fn process_events(mut app: App) {
     // Toast expiry
     if let Some((_, ts)) = app.toast() {
         if now() - ts > 2600 {
@@ -1576,7 +1576,7 @@ pub fn process_events(app: App) {
     }
 }
 
-fn handle_file_event(app: App, ev: FileEvent) {
+fn handle_file_event(mut app: App, ev: FileEvent) {
     match ev {
         FileEvent::Picked {
             request_id,
@@ -1690,7 +1690,7 @@ fn handle_file_event(app: App, ev: FileEvent) {
     }
 }
 
-fn handle_intent_action(app: App, act: IntentAction) {
+fn handle_intent_action(mut app: App, act: IntentAction) {
     match act {
         IntentAction::OpenNote(id) => {
             refresh_all(app);

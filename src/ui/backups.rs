@@ -13,7 +13,7 @@ use crate::ui::{Icon, MarkdownView, SheetShell};
 
 #[component]
 pub fn BackupsView() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let _tick = app.tick();
     let files = app.backup_files();
     let settings = app.settings();
@@ -128,7 +128,7 @@ fn BackupRow(
     header: Option<SnapshotHeader>,
     exists: bool,
 ) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let _ = exists;
     let mut confirm_del = use_signal(|| false);
     let (kind, when, notes, media, vault, archived, trashed, created) = match &header {
@@ -210,7 +210,7 @@ fn BackupRow(
 
 #[component]
 pub fn BackupExportSheet() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     rsx! {
         SheetShell {
             title: "تصدير نسخة كاملة".to_string(),
@@ -248,7 +248,7 @@ pub fn BackupExportSheet() -> Element {
 
 #[component]
 pub fn PreviewOverlay() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let Some(p) = app.preview() else {
         return rsx! {};
     };
@@ -450,7 +450,7 @@ fn VaultPreviewSection(notes: Vec<Note>) -> Element {
 
 #[component]
 fn PreviewVaultLock() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let mut pin = use_signal(String::new);
     let mut error = use_signal(String::new);
     let err = error();
@@ -490,7 +490,7 @@ fn PreviewVaultLock() -> Element {
 /// "restore this note" button.
 #[component]
 fn PreviewNoteView(note_id: String) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let settings = app.settings();
     let system_dark = app.system_dark();
     let code_theme = crate::ui::code_theme(&settings, system_dark);

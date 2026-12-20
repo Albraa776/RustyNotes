@@ -66,17 +66,20 @@ pub fn segments(text: &str) -> Vec<Seg> {
         let trimmed = line.trim_start_matches([' ', '\t']);
         if let Some((fstart, fch, fcount)) = fence {
             if is_closing_fence(trimmed, fch, fcount) {
-                out.push(Seg {
-                    start: fstart,
-                    end: line_end,
-                    kind: SegKind::Fence,
-                });
-                fence = None;
-                text_start = if line_end < text.len() {
+                // Include the trailing newline in the fence segment so the
+                // segments stay contiguous.
+                let seg_end = if line_end < text.len() {
                     line_end + 1
                 } else {
                     line_end
                 };
+                out.push(Seg {
+                    start: fstart,
+                    end: seg_end,
+                    kind: SegKind::Fence,
+                });
+                fence = None;
+                text_start = seg_end;
             }
         } else if let Some((fch, fcount)) = leading_fence(trimmed) {
             // Opening fence. Flush the preceding text region first.
@@ -256,10 +259,17 @@ pub enum LinkKind {
     Audio,
 }
 
+/// ASCII case-insensitive prefix check that never slices inside a UTF-8 char.
+fn starts_with_ignore_case(s: &str, prefix: &str) -> bool {
+    let sb = s.as_bytes();
+    let pb = prefix.as_bytes();
+    sb.len() >= pb.len() && sb[..pb.len()].eq_ignore_ascii_case(pb)
+}
+
 fn classify_url(url: &str) -> (LinkKind, Option<String>) {
     let lower = url.to_ascii_lowercase();
-    // YouTube detection
-    if let Some(id) = youtube_id(&lower) {
+    // YouTube detection (the id keeps its original case).
+    if let Some(id) = youtube_id(url) {
         return (LinkKind::YouTube, Some(id));
     }
     // Strip query / fragment for the extension check.
@@ -276,37 +286,34 @@ fn classify_url(url: &str) -> (LinkKind, Option<String>) {
     (kind, None)
 }
 
-fn youtube_id(lower_url: &str) -> Option<String> {
-    let is_yt = lower_url.contains("youtube.com/") || lower_url.contains("youtu.be/");
+fn youtube_id(url: &str) -> Option<String> {
+    // Lower-casing ASCII keeps byte offsets identical, so positions found in
+    // `lower` can be used to slice the original `url` (preserving id case).
+    let lower = url.to_ascii_lowercase();
+    let is_yt = lower.contains("youtube.com/") || lower.contains("youtu.be/");
     if !is_yt {
         return None;
     }
-    // youtu.be/<id>
-    if let Some(rest) = lower_url.split("youtu.be/").nth(1) {
-        let id: String = rest
+    let cut = |start: usize| -> String {
+        url[start.min(url.len())..]
             .chars()
             .take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
-            .collect();
+            .collect()
+    };
+    if let Some(p) = lower.find("youtu.be/") {
+        let id = cut(p + "youtu.be/".len());
         if id.len() >= 6 {
             return Some(id);
         }
     }
-    // youtube.com/watch?v=<id>
-    if let Some(rest) = lower_url.split("v=").nth(1) {
-        let id: String = rest
-            .chars()
-            .take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
-            .collect();
+    if let Some(p) = lower.find("v=") {
+        let id = cut(p + 2);
         if id.len() >= 6 {
             return Some(id);
         }
     }
-    // youtube.com/shorts/<id>
-    if let Some(rest) = lower_url.split("/shorts/").nth(1) {
-        let id: String = rest
-            .chars()
-            .take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
-            .collect();
+    if let Some(p) = lower.find("/shorts/") {
+        let id = cut(p + "/shorts/".len());
         if id.len() >= 6 {
             return Some(id);
         }
@@ -324,10 +331,9 @@ pub fn extract_links(text: &str) -> Vec<LinkInfo> {
         let mut i = 0usize;
         while i < bytes.len() {
             let rest = &seg[i..];
-            let starts_http = rest.len() >= 7
-                && (rest[..7].eq_ignore_ascii_case("http://")
-                    || rest[..8.min(rest.len())].eq_ignore_ascii_case("https://"));
-            let starts_www = rest.len() >= 4 && rest[..4].eq_ignore_ascii_case("www.");
+            let starts_http = starts_with_ignore_case(rest, "http://")
+                || starts_with_ignore_case(rest, "https://");
+            let starts_www = starts_with_ignore_case(rest, "www.");
             if starts_http || starts_www {
                 // The byte before must not be alphanumeric (avoid matching inside words).
                 let prev_ok = i == 0
@@ -833,11 +839,20 @@ pub fn truncate_chars(s: &str, max_chars: usize) -> String {
 
 /// Derive a title from the first meaningful line of a Markdown body.
 pub fn derive_title(body: &str) -> String {
-    let plain = strip_markdown(body);
-    if plain.is_empty() {
-        return String::new();
+    for seg in segments(body) {
+        if seg.kind != SegKind::Text {
+            continue;
+        }
+        let slice = &body[seg.start..seg.end];
+        for line in slice.lines() {
+            let plain = strip_block_prefix(line);
+            let plain = plain.trim();
+            if !plain.is_empty() {
+                return truncate_chars(plain, 80);
+            }
+        }
     }
-    truncate_chars(&plain, 80)
+    String::new()
 }
 
 /// Plain-text preview of the body (excluding an optional explicit title line?).

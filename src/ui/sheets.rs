@@ -69,7 +69,7 @@ pub fn with_target_note(app: App, f: impl FnOnce(&mut rnotes_core::model::Note))
 
 #[component]
 pub fn ColorsSheet() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let current = target_note(app)
         .map(|(n, _, _)| n.color)
         .unwrap_or_default();
@@ -96,7 +96,7 @@ pub fn ColorsSheet() -> Element {
 
 #[component]
 fn ColorSwatch(color_key: String, name: String, selected: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = format!(
         "color-swatch color-{color_key}{}",
         if selected { " selected" } else { "" }
@@ -125,7 +125,7 @@ fn ColorSwatch(color_key: String, name: String, selected: bool) -> Element {
 
 #[component]
 pub fn LabelsSheet() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let (target, labels) = {
         let t = target_note(app);
         let ls = app.labels();
@@ -185,7 +185,7 @@ pub fn LabelsSheet() -> Element {
 
 #[component]
 fn LabelToggleRow(name: String, count: usize, checked: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let n = name.clone();
     rsx! {
         div { class: "label-toggle-row",
@@ -214,7 +214,7 @@ fn LabelToggleRow(name: String, count: usize, checked: bool) -> Element {
 
 #[component]
 pub fn TemplatesSheet() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let templates = app.templates();
     let editor_open = app.editor().is_some();
 
@@ -265,7 +265,7 @@ pub fn TemplatesSheet() -> Element {
 
 #[component]
 fn TemplateRow(template: Template, editor_open: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let t = template.clone();
     let t_use = template.clone();
     let t_edit = template.clone();
@@ -323,7 +323,7 @@ fn TemplateRow(template: Template, editor_open: bool) -> Element {
 
 #[component]
 pub fn TemplateEditSheet() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let Some(tpl) = app.template_edit() else {
         return rsx! {};
     };
@@ -415,7 +415,7 @@ pub fn TemplateEditSheet() -> Element {
 
 #[component]
 pub fn SortFilterSheet() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let settings = app.settings();
     let filter = app.filter();
     let labels = app.labels();
@@ -489,7 +489,7 @@ pub fn SortFilterSheet() -> Element {
 
 #[component]
 fn SortRow(label: String, active: bool, mode: SortMode) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = if active {
         "sort-row active"
     } else {
@@ -511,7 +511,7 @@ fn SortRow(label: String, active: bool, mode: SortMode) -> Element {
 
 #[component]
 fn ColumnsBtn(label: String, value: u8, active: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = if active { "seg-btn active" } else { "seg-btn" };
     rsx! {
         button {
@@ -528,7 +528,7 @@ fn ColumnsBtn(label: String, value: u8, active: bool) -> Element {
 
 #[component]
 fn CardSizeBtn(label: String, value: CardSize, active: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = if active { "seg-btn active" } else { "seg-btn" };
     rsx! {
         button {
@@ -554,7 +554,7 @@ pub enum FilterKind {
 
 #[component]
 fn FilterToggle(label: String, icon: &'static str, kind: FilterKind) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let filter = app.filter();
     let checked = match kind {
         FilterKind::Image => filter.has_image,
@@ -586,7 +586,7 @@ fn FilterToggle(label: String, icon: &'static str, kind: FilterKind) -> Element 
 
 #[component]
 fn LabelFilterChip(name: String, active: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = if active {
         "chip chip-label active"
     } else {
@@ -617,7 +617,7 @@ fn LabelFilterChip(name: String, active: bool) -> Element {
 
 #[component]
 pub fn NoteActionsSheet() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let Some((id, vault)) = app.action_note() else {
         return rsx! {};
     };

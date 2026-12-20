@@ -760,6 +760,8 @@ mod tests {
         assert!(store.put_template(&builtin).is_err());
         builtin.builtin = false;
         store.put_template(&builtin).unwrap();
+        assert_eq!(store.all_templates().unwrap().len(), 10);
+        assert!(store.delete_template(&builtin.id).unwrap());
 
         assert!(store.delete_template("custom-1").unwrap());
         assert_eq!(store.all_templates().unwrap().len(), 8);

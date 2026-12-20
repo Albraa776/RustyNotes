@@ -78,7 +78,7 @@ fn respond(stream: &mut TcpStream, status: &str, headers: &str, body: &[u8]) {
     let _ = stream.flush();
 }
 
-fn handle_connection(mut stream: TcpStream, base: &PathBuf) -> std::io::Result<()> {
+fn handle_connection(mut stream: TcpStream, _base: &PathBuf) -> std::io::Result<()> {
     let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(10)));
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut request_line = String::new();

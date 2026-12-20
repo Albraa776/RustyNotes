@@ -393,7 +393,7 @@ pub extern "system" fn Java_dev_dioxus_main_MainActivity_nativeOnIntent(
 ) {
     let kind_s = jstring_to_string(&mut env, &kind);
     let a1 = jstring_to_string(&mut env, &arg1);
-    let a2 = jstring_to_string(&mut env, &arg2);
+    let _a2 = jstring_to_string(&mut env, &arg2);
     match kind_s.as_str() {
         "open_note" => super::push_intent_action(IntentAction::OpenNote(a1)),
         "share_text" => super::push_intent_action(IntentAction::NewNoteFromShare { text: a1 }),

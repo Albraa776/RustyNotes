@@ -33,7 +33,7 @@ impl MediaResolver for EditorVaultMedia<'_> {
 
 #[component]
 pub fn EditorOverlay() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let Some(ed) = app.editor() else {
         return rsx! {};
     };
@@ -113,6 +113,31 @@ pub fn EditorOverlay() -> Element {
         "محفوظ ✓"
     };
     let is_empty_note = title.trim().is_empty() && body.trim().is_empty() && attachments.is_empty();
+    let pin_cls: &'static str = if pinned {
+        "icon-btn active"
+    } else {
+        "icon-btn"
+    };
+    let alarm_cls: &'static str = if alarm_count > 0 {
+        "icon-btn active"
+    } else {
+        "icon-btn"
+    };
+    let mode_icon: &'static str = if view == EditorView::Write {
+        "eye"
+    } else {
+        "edit"
+    };
+    let mode_label: &'static str = if view == EditorView::Write {
+        "معاينة"
+    } else {
+        "تحرير"
+    };
+    let labels_chip_text = if labels.is_empty() {
+        "تصنيفات".to_string()
+    } else {
+        format!("{} تصنيفات", labels.len())
+    };
 
     rsx! {
         div { class: "overlay editor-overlay",
@@ -121,7 +146,7 @@ pub fn EditorOverlay() -> Element {
                 span { class: "editor-status", "{status}" }
                 div { class: "editor-actions",
                     button {
-                        class: if pinned { "icon-btn active" } else { "icon-btn" },
+                        class: "{pin_cls}",
                         title: "تثبيت",
                         onclick: move |_| {
                             state::editor_update(app, |n| n.pinned = !n.pinned);
@@ -136,7 +161,7 @@ pub fn EditorOverlay() -> Element {
                         span { class: "color-dot-view color-{color}" }
                     }
                     button {
-                        class: if alarm_count > 0 { "icon-btn active" } else { "icon-btn" },
+                        class: "{alarm_cls}",
                         title: "منبه الملاحظة",
                         onclick: move |_| open_alarm_sheet(app),
                         Icon { name: "bell", size: 20 }
@@ -206,7 +231,7 @@ pub fn EditorOverlay() -> Element {
                 div { class: "editor-chips",
                     button { class: "chip chip-btn", onclick: move |_| app.sheet.set(Sheet::Labels),
                         Icon { name: "label", size: 14 }
-                        if labels.is_empty() { "تصنيفات" } else { "{labels.len()} تصنيفات" }
+                        "{labels_chip_text}"
                     }
                     if let Some(al) = alarm_chip.clone() {
                         button { class: "chip chip-accent chip-btn", onclick: move |_| open_alarm_sheet(app),
@@ -238,8 +263,8 @@ pub fn EditorOverlay() -> Element {
                         }
                         app.editor.set(e);
                     },
-                    Icon { name: if view == EditorView::Write { "eye" } else { "edit" }, size: 18 }
-                    if view == EditorView::Write { "معاينة" } else { "تحرير" }
+                    Icon { name: mode_icon, size: 18 }
+                    "{mode_label}"
                 }
             }
 
@@ -252,7 +277,7 @@ pub fn EditorOverlay() -> Element {
 
 #[component]
 fn AttThumb(hash: String, src: String, name: String, is_video: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let h_remove = hash.clone();
     let src_click = src.clone();
     rsx! {
@@ -285,7 +310,7 @@ fn AttThumb(hash: String, src: String, name: String, is_video: bool) -> Element 
 
 #[component]
 fn FormatToolbar() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     rsx! {
         div { class: "fmt-bar",
             FmtBtn { icon: "heading", label: "عنوان", action: "line".to_string(), arg: "## ".to_string() }
@@ -354,7 +379,7 @@ fn json_str(s: &str) -> String {
 // ----------------------------------------------------------------------
 
 /// Open the alarm sheet, creating a draft alarm when needed.
-pub fn open_alarm_sheet(app: App) {
+pub fn open_alarm_sheet(mut app: App) {
     let Some(mut ed) = app.editor() else { return };
     if ed.alarm_draft.is_none() {
         let now = state::now();
@@ -409,7 +434,7 @@ fn with_time_of_day_ms(ms: i64, time_str: &str) -> Option<i64> {
     ms_from_local(date.and_time(t))
 }
 
-fn update_draft(app: App, f: impl FnOnce(&mut Alarm)) {
+fn update_draft(mut app: App, f: impl FnOnce(&mut Alarm)) {
     let mut ed = app.editor();
     if let Some(x) = ed.as_mut() {
         if let Some(d) = x.alarm_draft.as_mut() {
@@ -421,7 +446,7 @@ fn update_draft(app: App, f: impl FnOnce(&mut Alarm)) {
 
 #[component]
 pub fn AlarmSheet() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let Some(ed) = app.editor() else {
         return rsx! {};
     };
@@ -839,7 +864,7 @@ impl UnitExt for RepeatUnit {
 
 #[component]
 fn RepeatChip(label: String, active: bool, rule: RepeatRule) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = if active {
         "chip chip-btn active"
     } else {
@@ -859,7 +884,7 @@ fn RepeatChip(label: String, active: bool, rule: RepeatRule) -> Element {
 
 #[component]
 fn DayToggle(day: u8, active: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let names = ["ن", "ث", "ر", "خ", "ج", "س", "ح"];
     let label = names[(day as usize).min(6)];
     let cls = if active { "day-btn active" } else { "day-btn" };
@@ -891,7 +916,7 @@ fn DayToggle(day: u8, active: bool) -> Element {
 
 #[component]
 fn SoundChip(label: String, active: bool, sound: AlarmSound) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = if active {
         "chip chip-btn active"
     } else {
@@ -908,7 +933,7 @@ fn SoundChip(label: String, active: bool, sound: AlarmSound) -> Element {
 
 #[component]
 fn VibChip(label: String, active: bool, pattern: VibrationPattern) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = if active {
         "chip chip-btn active"
     } else {
@@ -1003,7 +1028,7 @@ fn apply_preset(app: App, preset: Preset) {
 
 #[component]
 pub fn AttachmentsSheet() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let ed = app.editor();
     let (count, rows, in_vault) = match &ed {
         Some(e) => {
@@ -1049,7 +1074,7 @@ pub fn AttachmentsSheet() -> Element {
 
 #[component]
 fn AttachRow(hash: String, name: String) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let h = hash.clone();
     rsx! {
         div { class: "att-sheet-row",
@@ -1066,7 +1091,7 @@ fn AttachRow(hash: String, name: String) -> Element {
 /// The editor "more" menu (export, duplicate, vault, delete).
 #[component]
 pub fn EditorMenuSheet() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let Some(ed) = app.editor() else {
         return rsx! {};
     };
@@ -1078,6 +1103,7 @@ pub fn EditorMenuSheet() -> Element {
     let id_md = note.id.clone();
     let id_zip = note.id.clone();
     let id_vault = note.id.clone();
+    let id_trash = note.id.clone();
     let md = storage::note_to_markdown(&note, false, "");
     let title = note.display_title();
     let tpl_name = if title.trim().is_empty() {
@@ -1185,7 +1211,7 @@ pub fn EditorMenuSheet() -> Element {
                             class: "sheet-row",
                             onclick: move |_| {
                                 state::close_editor(app);
-                                state::set_trashed(app, &id, true);
+                                state::set_trashed(app, &id_trash, true);
                                 state::toast(app, "نُقلت الملاحظة إلى المهملات");
                             },
                             Icon { name: "trash", size: 20 }

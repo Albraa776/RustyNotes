@@ -1,5 +1,7 @@
 [application]
 name = "RustyNotes"
+android_main_activity = "android/MainActivity.kt"
+android_manifest = "android/AndroidManifest.xml"
 
 [bundle]
 identifier = "io.github.albraa776.rustynotes"
@@ -21,3 +23,7 @@ identifier = "io.github.albraa776.rustynotes"
 min_sdk = 24
 target_sdk = 36
 compile_sdk = 36
+gradle_dependencies = ["androidx.biometric:biometric:1.1.0"]
+
+[android.application]
+supports_rtl = true

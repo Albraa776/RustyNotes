@@ -23,7 +23,7 @@ const ACCENTS: [(&str, &str); 8] = [
 
 #[component]
 pub fn SettingsView() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let s = app.settings();
     let stats = app.stats();
     let backup_files = app.backup_files();
@@ -403,7 +403,7 @@ fn view_mode_key(m: ViewMode) -> &'static str {
 
 #[component]
 fn ThemeCard(theme: ThemeId, active: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = format!(
         "theme-card theme-prev-{}{}",
         theme.key(),
@@ -434,7 +434,7 @@ fn ThemeCard(theme: ThemeId, active: bool) -> Element {
 
 #[component]
 fn DarkModeBtn(label: String, value: DarkMode, active: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = if active { "seg-btn active" } else { "seg-btn" };
     rsx! {
         button {
@@ -447,7 +447,7 @@ fn DarkModeBtn(label: String, value: DarkMode, active: bool) -> Element {
 
 #[component]
 fn FontSizeBtn(label: String, value: FontSize, active: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = if active { "seg-btn active" } else { "seg-btn" };
     rsx! {
         button {
@@ -460,7 +460,7 @@ fn FontSizeBtn(label: String, value: FontSize, active: bool) -> Element {
 
 #[component]
 fn AccentDot(hex: String, name: String, active: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = if active {
         "accent-dot active"
     } else {
@@ -484,7 +484,7 @@ fn AccentDot(hex: String, name: String, active: bool) -> Element {
 
 #[component]
 fn ViewModeBtn(mode: ViewMode, active: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = if active {
         "view-choice active"
     } else {
@@ -504,7 +504,7 @@ fn ViewModeBtn(mode: ViewMode, active: bool) -> Element {
 
 #[component]
 fn ColumnsOpt(label: String, value: u8, active: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = if active { "seg-btn active" } else { "seg-btn" };
     rsx! {
         button {
@@ -517,7 +517,7 @@ fn ColumnsOpt(label: String, value: u8, active: bool) -> Element {
 
 #[component]
 fn CardSizeOpt(label: String, value: CardSize, active: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = if active { "seg-btn active" } else { "seg-btn" };
     rsx! {
         button {
@@ -530,7 +530,7 @@ fn CardSizeOpt(label: String, value: CardSize, active: bool) -> Element {
 
 #[component]
 fn FreqChip(label: String, value: BackupFrequency, active: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = if active {
         "chip chip-btn active"
     } else {
@@ -547,7 +547,7 @@ fn FreqChip(label: String, value: BackupFrequency, active: bool) -> Element {
 
 #[component]
 fn QuietTime(value: String, is_start: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     rsx! {
         input {
             r#type: "time",
@@ -573,7 +573,7 @@ fn QuietTime(value: String, is_start: bool) -> Element {
 
 #[component]
 pub fn OnboardingOverlay() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let mut step = use_signal(|| 0u8);
     let mut s = app.settings();
     let freq = s.backup.frequency;
@@ -698,7 +698,7 @@ pub fn OnboardingOverlay() -> Element {
 
 #[component]
 fn FreqOpt(label: String, value: BackupFrequency, active: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = if active {
         "chip chip-btn active"
     } else {

@@ -11,7 +11,7 @@ use crate::ui::{Icon, Toggle};
 
 #[component]
 pub fn VaultView() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let session = app.vault_session();
     let configured = state::vault_configured();
     let unlocked = session.is_some();
@@ -27,7 +27,7 @@ pub fn VaultView() -> Element {
 
 #[component]
 fn VaultSetup() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let mut pin = use_signal(String::new);
     let mut pin2 = use_signal(String::new);
     let mut error = use_signal(String::new);
@@ -106,32 +106,32 @@ fn VaultSetup() -> Element {
     }
 }
 
+fn attempt_unlock(app: App, mut pin: Signal<String>, mut error: Signal<String>) {
+    let v = pin();
+    if v.is_empty() {
+        error.set("أدخل الرمز".to_string());
+        return;
+    }
+    match state::vault_unlock_pin(app, &v) {
+        Ok(_) => {
+            error.set(String::new());
+            pin.set(String::new());
+        }
+        Err(e) => error.set(e),
+    }
+}
+
 #[component]
 fn VaultLocked() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let _tick = app.tick();
-    let mut pin = use_signal(String::new);
-    let mut error = use_signal(String::new);
+    let pin = use_signal(String::new);
+    let error = use_signal(String::new);
     let _ = app.vault_unlock_prompt(); // reactive dependency
     let err = error();
     let bio = state::biometric_available();
     let biometric_enabled = app.settings().vault.biometric_enabled && bio;
     let pin_val = pin();
-
-    let try_unlock = move |_pin: String| {
-        let v = pin();
-        if v.is_empty() {
-            error.set("أدخل الرمز".to_string());
-            return;
-        }
-        match state::vault_unlock_pin(app, &v) {
-            Ok(_) => {
-                error.set(String::new());
-                pin.set(String::new());
-            }
-            Err(e) => error.set(e),
-        }
-    };
 
     rsx! {
         div { class: "screen vault-screen",
@@ -166,7 +166,9 @@ fn VaultLocked() -> Element {
                         value: "{pin_val}",
                         oninput: move |e| pin.set(e.value().chars().filter(|c| c.is_ascii_digit()).collect::<String>()),
                         onkeydown: move |e| {
-                            if e.key() == Key::Enter { try_unlock(pin()); }
+                            if e.key() == Key::Enter {
+                                attempt_unlock(app, pin, error);
+                            }
                         },
                     }
                     if !err.is_empty() {
@@ -175,7 +177,7 @@ fn VaultLocked() -> Element {
                     button {
                         class: "btn btn-wide",
                         disabled: pin_val.is_empty(),
-                        onclick: move |_| try_unlock(pin()),
+                        onclick: move |_| attempt_unlock(app, pin, error),
                         Icon { name: "unlock", size: 18 }
                         "فتح الخزنة"
                     }
@@ -193,7 +195,7 @@ fn VaultLocked() -> Element {
 
 #[component]
 fn VaultUnlocked() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let Some(session) = app.vault_session() else {
         return rsx! {};
     };

@@ -29,7 +29,7 @@ pub const COLOR_KEYS: [(&str, &str); 13] = [
 
 #[component]
 pub fn HomeView() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let settings = app.settings();
     let scope = app.scope();
     let query = app.query();
@@ -242,7 +242,7 @@ pub fn HomeView() -> Element {
 
 #[component]
 fn ActiveFilters() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let filter = app.filter();
     let has_color = filter.color.is_some();
     let color = filter.color.clone().unwrap_or_default();
@@ -340,7 +340,7 @@ fn TaskRow(
     vault: bool,
     preview: bool,
 ) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = if checked {
         "card-task done"
     } else {
@@ -371,23 +371,25 @@ fn TaskRow(
 
 #[component]
 fn LabelChip(note_id: String, label: String, preview: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
+    let label_click = label.clone();
+    let _ = note_id;
     let onclick = move |e: MouseEvent| {
         e.stop_propagation();
         if preview {
             if let Some(mut p) = app.preview() {
-                p.query = label.clone();
+                p.query = label_click.clone();
                 app.preview.set(Some(p));
             }
         } else {
             app.scope.set(NoteScope::Active);
             let mut fl = app.filter();
-            fl.label = Some(label.clone());
+            fl.label = Some(label_click.clone());
             app.filter.set(fl);
         }
     };
     rsx! {
-        button { class: "chip chip-label", onclick,
+        button { class: "chip chip-label", onclick: onclick,
             Icon { name: "label", size: 11 }
             span { "{label}" }
         }
@@ -396,21 +398,22 @@ fn LabelChip(note_id: String, label: String, preview: bool) -> Element {
 
 #[component]
 fn TagChip(tag: String, preview: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
+    let tag_click = tag.clone();
     let onclick = move |e: MouseEvent| {
         e.stop_propagation();
         if preview {
             if let Some(mut p) = app.preview() {
-                p.query = tag.clone();
+                p.query = tag_click.clone();
                 app.preview.set(Some(p));
             }
         } else {
             app.scope.set(NoteScope::Active);
-            app.query.set(tag.clone());
+            app.query.set(tag_click.clone());
         }
     };
     rsx! {
-        button { class: "chip chip-tag", onclick, span { "#{tag}" } }
+        button { class: "chip chip-tag", onclick: onclick, span { "#{tag}" } }
     }
 }
 
@@ -423,7 +426,7 @@ pub fn NoteCard(
     #[props(default = false)] preview: bool,
     #[props(default = false)] trash: bool,
 ) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let settings = app.settings();
     let now = state::now();
 
@@ -776,7 +779,7 @@ fn UpcomingRow(
     title: String,
     now: i64,
 ) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let past = trigger_ms < now;
     let cls = if past {
         "upcoming-row dim"
@@ -821,7 +824,7 @@ fn UpcomingRow(
 
 #[component]
 pub fn UpcomingView() -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let upcoming = app.upcoming();
     let notes = app.notes();
     let settings = app.settings();

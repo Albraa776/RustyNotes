@@ -176,7 +176,7 @@ const BRIDGE_JS: &str = r#"
 
 #[component]
 fn Root() -> Element {
-    let app = use_context_provider(App::new);
+    let mut app = use_context_provider(App::new);
 
     // Boot once: load data, purge expired trash, catch-up backups.
     use_future(move || async move {
@@ -313,7 +313,7 @@ fn sheet_view(sheet: Sheet) -> Element {
 
 #[component]
 fn BottomNav(active: Screen) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let tabs: [(Screen, &'static str, &'static str); 5] = [
         (Screen::Home, "notebook", "الملاحظات"),
         (Screen::Upcoming, "clock", "قريباً"),
@@ -332,7 +332,7 @@ fn BottomNav(active: Screen) -> Element {
 
 #[component]
 fn NavTab(tab: Screen, icon: &'static str, label: &'static str, active: bool) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     let cls = if active { "nav-tab active" } else { "nav-tab" };
     rsx! {
         button {
@@ -356,7 +356,7 @@ fn NavTab(tab: Screen, icon: &'static str, label: &'static str, active: bool) ->
 
 #[component]
 fn Lightbox(src: String) -> Element {
-    let app = use_context::<App>();
+    let mut app = use_context::<App>();
     rsx! {
         div { class: "lightbox", onclick: move |_| app.lightbox.set(None),
             img { src: "{src}", alt: "" }
@@ -365,7 +365,7 @@ fn Lightbox(src: String) -> Element {
     }
 }
 
-fn handle_dom_event(app: App, v: serde_json::Value) {
+fn handle_dom_event(mut app: App, v: serde_json::Value) {
     let kind = v.get("t").and_then(|x| x.as_str()).unwrap_or("");
     match kind {
         "task" => {

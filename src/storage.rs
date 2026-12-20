@@ -584,16 +584,29 @@ pub fn reschedule_os_alarms() {
     };
     platform::schedule_backup_alarm(next_backup);
 
-    // Note alarms → JSON list for Kotlin.
+    // Note alarms → JSON list for Kotlin (includes the full alarm data so the
+    // receivers can build notifications without calling back into Rust).
+    let notes = store().list_notes().unwrap_or_default();
     let upcoming = store().upcoming_alarms(now).unwrap_or_default();
     let mut entries: Vec<serde_json::Value> = Vec::new();
     for u in &upcoming {
+        let title = if u.vault {
+            String::new()
+        } else {
+            notes
+                .iter()
+                .find(|n| n.id == u.alarm.note_id)
+                .map(|n| n.display_title())
+                .unwrap_or_default()
+        };
+        let alarm_val = serde_json::to_value(&u.alarm).unwrap_or(serde_json::Value::Null);
         entries.push(serde_json::json!({
             "id": u.alarm.id,
             "note_id": u.alarm.note_id,
             "trigger_ms": u.trigger_ms,
             "vault": u.vault,
-            "repeat": matches!(u.alarm.repeat, rnotes_core::model::RepeatRule::Once) == false,
+            "title": title,
+            "alarm": alarm_val,
         }));
     }
     let json = serde_json::to_string(&entries).unwrap_or_else(|_| "[]".to_string());

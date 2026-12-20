@@ -803,9 +803,11 @@ mod tests {
     #[test]
     fn encode_decode_roundtrip_with_bundle() {
         let payload = sample_payload();
+        let data = vec![1u8, 2, 3];
+        let hash = blake3_hex(&data);
         let media = vec![MediaBundleEntry {
-            name: format!("{}.jpg", "a".repeat(64)),
-            data: vec![1, 2, 3],
+            name: format!("{hash}.jpg"),
+            data: data.clone(),
         }];
         let bytes = encode_snapshot(
             "2026-12-20_1433_manual",

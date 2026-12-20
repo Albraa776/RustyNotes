@@ -145,10 +145,11 @@ fn render_text(text: &str, in_link: bool) -> String {
         let mut i = 0usize;
         while i < bytes.len() {
             let rest = &text[i..];
-            let lower_ok = rest.len() >= 7
-                && (rest[..7].eq_ignore_ascii_case("http://")
-                    || (rest.len() >= 8 && rest[..8].eq_ignore_ascii_case("https://")));
-            let www_ok = rest.len() >= 4 && rest[..4].eq_ignore_ascii_case("www.");
+            let rb = rest.as_bytes();
+            let lower_ok = rb.len() >= 7
+                && (rb[..7].eq_ignore_ascii_case(b"http://")
+                    || (rb.len() >= 8 && rb[..8].eq_ignore_ascii_case(b"https://")));
+            let www_ok = rb.len() >= 4 && rb[..4].eq_ignore_ascii_case(b"www.");
             if lower_ok || www_ok {
                 let prev_ok = i == 0
                     || !text[..i]
