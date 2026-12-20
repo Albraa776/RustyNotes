@@ -139,9 +139,7 @@ class MainActivity : WryActivity() {
         fun scheduleBackupAlarmStatic(context: Context, triggerAt: Long) {
             try {
                 val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-                val intent = Intent(context, BackupReceiver::class.java).apply {
-                    action = "dev.dioxus.main.BACKUP_FIRE"
-                }
+                val intent = Intent(context, BackupReceiver::class.java).setAction("dev.dioxus.main.BACKUP_FIRE")
                 val pi = PendingIntent.getBroadcast(
                     context,
                     1001,
@@ -179,7 +177,7 @@ class MainActivity : WryActivity() {
         fun cancelNoteAlarmStatic(context: Context, alarmId: String) {
             try {
                 val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-                val intent = Intent(context, AlarmReceiver::class.java).apply { action = ALARM_ACTION }
+                val intent = Intent(context, AlarmReceiver::class.java).setAction(ALARM_ACTION)
                 val pi = PendingIntent.getBroadcast(
                     context,
                     alarmId.hashCode(),
@@ -199,7 +197,7 @@ class MainActivity : WryActivity() {
                 }
                 val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
                 val intent = Intent(context, AlarmReceiver::class.java).apply {
-                    action = ALARM_ACTION
+                    setAction(ALARM_ACTION)
                     putExtra("alarm_id", alarmId)
                     putExtra("trigger_ms", triggerAt)
                 }
@@ -226,7 +224,7 @@ class MainActivity : WryActivity() {
                 try {
                     val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
                     val intent = Intent(context, AlarmReceiver::class.java).apply {
-                        action = ALARM_ACTION
+                        setAction(ALARM_ACTION)
                         putExtra("alarm_id", alarmId)
                         putExtra("trigger_ms", triggerAt)
                     }
@@ -773,7 +771,7 @@ class AlarmActionReceiver : BroadcastReceiver() {
                 // Cancel pending re-alerts for this alarm.
                 try {
                     val am = appCtx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-                    val reIntent = Intent(appCtx, AlarmReceiver::class.java).apply { action = MainActivity.ALARM_ACTION }
+                    val reIntent = Intent(appCtx, AlarmReceiver::class.java).setAction(MainActivity.ALARM_ACTION)
                     val pi = PendingIntent.getBroadcast(
                         appCtx,
                         (alarmId + ":realert").hashCode(),
@@ -971,7 +969,7 @@ class RingService : Service() {
         fun start(context: Context, alarmId: String, title: String, mode: String, value: String, loop: Boolean, vibration: String) {
             try {
                 val i = Intent(context, RingService::class.java).apply {
-                    action = ACTION_START
+                    setAction(ACTION_START)
                     putExtra("alarm_id", alarmId)
                     putExtra("title", title)
                     putExtra("sound_mode", mode)
@@ -990,7 +988,7 @@ class RingService : Service() {
 
         fun stop(context: Context) {
             try {
-                val i = Intent(context, RingService::class.java).apply { action = ACTION_STOP }
+                val i = Intent(context, RingService::class.java).setAction(ACTION_STOP)
                 context.startService(i)
             } catch (_: Throwable) {
             }
@@ -1160,7 +1158,7 @@ object AlarmNotifier {
         try {
             val nm = NotificationManagerCompat.from(context)
             if (nm.areNotificationsEnabled()) {
-                nm.notify(NOTIF_ID_ALARM + alarmId.hashCode().and(0x0FFFFFFF), builder.build())
+                nm.notify(MainActivity.NOTIF_ID_ALARM + alarmId.hashCode().and(0x0FFFFFFF), builder.build())
             }
         } catch (_: Throwable) {
         }
@@ -1174,7 +1172,7 @@ object AlarmNotifier {
             try {
                 val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
                 val i = Intent(context, AlarmReceiver::class.java).apply {
-                    action = MainActivity.ALARM_ACTION
+                    setAction(MainActivity.ALARM_ACTION)
                     putExtra("alarm_id", alarmId)
                     putExtra("realert", true)
                     putExtra("trigger_ms", System.currentTimeMillis() + realert * 60_000L)
@@ -1193,7 +1191,7 @@ object AlarmNotifier {
 
     fun cancelAlarmUi(context: Context, alarmId: String) {
         try {
-            NotificationManagerCompat.from(context).cancel(NOTIF_ID_ALARM + alarmId.hashCode().and(0x0FFFFFFF))
+            NotificationManagerCompat.from(context).cancel(MainActivity.NOTIF_ID_ALARM + alarmId.hashCode().and(0x0FFFFFFF))
         } catch (_: Throwable) {
         }
     }

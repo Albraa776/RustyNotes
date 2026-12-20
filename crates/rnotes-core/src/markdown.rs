@@ -312,7 +312,7 @@ pub fn render_markdown(source: &str, code_theme: CodeTheme, media: &dyn MediaRes
     // TaskListMarker shows up inside that item we upgrade it to a task item.
     let mut open_item_pos: Option<usize> = None;
 
-    for (idx, ev) in events.iter().enumerate() {
+    for ev in events.iter() {
         // Inside a code block: accumulate raw text.
         if let Some((lang, buf)) = code_block.as_mut() {
             match ev {
