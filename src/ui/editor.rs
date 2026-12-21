@@ -197,26 +197,12 @@ pub fn EditorOverlay() -> Element {
                         class: "editor-body",
                         placeholder: "اكتب هنا… يدعم Markdown ‎# عنوان، **عريض**، `كود`، - [ ] مهمة",
                         dir: "auto",
+                        wrap: "soft",
                         value: "{body}",
                         spellcheck: "false",
                         autocapitalize: "off",
                         autocomplete: "off",
                         oninput: move |e| state::editor_update(app, |n| n.body = e.value()),
-                    }
-                    if !preview_html.trim().is_empty() {
-                        div { class: "live-preview",
-                            div { class: "live-preview-head",
-                                Icon { name: "eye", size: 14 }
-                                span { class: "live-preview-title", "معاينة حية" }
-                                span { class: "live-preview-sub", "تتحدث مباشرة أثناء الكتابة" }
-                            }
-                            MarkdownView {
-                                html: preview_html.clone(),
-                                note_id: note.id.clone(),
-                                vault: in_vault,
-                                class: "live-preview-body".to_string(),
-                            }
-                        }
                     }
                 } else {
                     if preview_html.trim().is_empty() || body.trim().is_empty() {

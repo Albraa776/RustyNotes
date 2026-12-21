@@ -743,7 +743,8 @@ const BRIDGE_JS: &str = r#"
         else if (tx === 'وسائط') { el.textContent = 'Media'; }
       });
       root.querySelectorAll('[placeholder],[title],[aria-label]').forEach((el) => {
-        if (el.closest && el.closest(RN_SKIP) && el.tagName !== 'TEXTAREA') { return; }
+        const tag = el.tagName;
+        if (el.closest && el.closest(RN_SKIP) && tag !== 'TEXTAREA' && tag !== 'INPUT') { return; }
         for (const a of RN_ATTRS) {
           const v = el.getAttribute(a);
           if (v && RN_AR.test(v)) {

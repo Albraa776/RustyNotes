@@ -774,13 +774,16 @@ img { max-width: 100%; }
 .editor-top { display: flex; align-items: center; gap: 8px; padding: calc(10px + var(--safe-top)) 12px 8px; }
 .editor-status { font-size: 0.78em; color: var(--muted); flex: 1; }
 .editor-actions { display: flex; align-items: center; gap: 2px; }
-.editor-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 18px 12px; display: flex; flex-direction: column; gap: 10px; }
-.editor-title { border: none; outline: none; background: transparent; font-family: var(--font-head); font-size: 1.5em; font-weight: 800; line-height: 1.5; color: var(--text); padding: 4px 0; }
+.editor-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 6px 18px 12px; display: flex; flex-direction: column; gap: 10px; }
+.editor-title { max-width: 100%; border: none; outline: none; background: transparent; font-family: var(--font-head); font-size: 1.5em; font-weight: 800; line-height: 1.5; color: var(--text); padding: 4px 0; }
 .editor-title::placeholder { color: var(--muted); opacity: 0.7; }
 .editor-body {
-  width: 100%; min-height: 26vh; flex: 0 0 auto; resize: none; border: none; outline: none; background: transparent;
-  color: var(--text); font-size: 1em; line-height: 1.95; font-family: var(--font-body); padding: 2px 0 6px;
+  width: 100%; max-width: 100%; min-height: 42vh; flex: 0 0 auto; resize: none; border: none; outline: none; background: transparent;
+  color: var(--text); font-size: 1em; line-height: 1.95; font-family: var(--font-body); padding: 2px 0 40px;
   caret-color: var(--accent);
+  /* Keep every typed line inside the screen: soft-wrap long lines and break
+     long unbroken words instead of scrolling horizontally. */
+  white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; overflow-x: hidden;
 }
 .editor-body::placeholder { color: var(--muted); opacity: 0.75; }
 .editor-preview { min-height: 30vh; padding-bottom: 30px; }
@@ -904,7 +907,10 @@ img { max-width: 100%; }
   outline: none; font-size: 0.95em; transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .text-input:focus, .text-area:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.text-area { resize: vertical; line-height: 1.8; min-height: 130px; }
+.text-area { resize: vertical; line-height: 1.8; min-height: 130px; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.app { overflow: hidden; }
+.md { overflow-wrap: anywhere; word-break: break-word; }
+.md-img, .md-video { max-width: 100%; }
 .text-input.small { width: auto; min-width: 112px; height: 38px; min-height: 38px; padding: 6px 11px; }
 .num-input { width: 84px !important; min-width: 84px !important; text-align: center; }
 .field-label { font-size: 0.8em; font-weight: 700; color: var(--muted); margin: 2px 2px -4px; display: block; }

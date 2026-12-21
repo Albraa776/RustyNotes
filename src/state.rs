@@ -668,7 +668,9 @@ pub fn open_editor_existing(mut app: App, note_id: &str) {
             is_new: false,
             in_vault: false,
             dirty: false,
-            view: EditorView::Write,
+            // Existing notes open directly in the interactive rendered preview;
+            // editing happens only after pressing the "Edit / تحرير" button.
+            view: EditorView::Preview,
             alarm_draft: None,
             new_label: String::new(),
             original_json,
@@ -684,7 +686,7 @@ pub fn open_editor_existing(mut app: App, note_id: &str) {
                 is_new: false,
                 in_vault: true,
                 dirty: false,
-                view: EditorView::Write,
+                view: EditorView::Preview,
                 alarm_draft: None,
                 new_label: String::new(),
                 original_json,
