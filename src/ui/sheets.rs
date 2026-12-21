@@ -189,7 +189,7 @@ fn LabelToggleRow(name: String, count: usize, checked: bool) -> Element {
     let n = name.clone();
     rsx! {
         div { class: "label-toggle-row",
-            span { class: "label-name", Icon { name: "label", size: 15 } " {name}" }
+            span { class: "label-name rn-user", Icon { name: "label", size: 15 } " {name}" }
             span { class: "label-count", "{count}" }
             Toggle {
                 checked,

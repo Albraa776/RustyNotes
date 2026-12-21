@@ -683,7 +683,7 @@ function rnTranslate(raw) {
 
 // Content areas that must NOT be translated (note text, titles, labels, tags).
 // Placeholders inside them are handled separately via RN_PLACEHOLDERS.
-const RN_SKIP = ".md, .card-title, .card-excerpt, .card-title *, .task-text, .chip-label, .chip-tag, .tpl-name, .about-name, .editor-title-view, .preview-note-title, .upcoming-title, .upcoming-label, textarea, .search-input, .editor-title, script, style";
+const RN_SKIP = ".md, .card-title, .card-excerpt, .card-title *, .task-text, .rn-user, .chip-label, .chip-tag, .tpl-name, .about-name, .editor-title-view, .preview-note-title, .upcoming-title, .upcoming-label, textarea, .search-input, .editor-title, script, style";
 const RN_ATTRS = ["placeholder", "title", "aria-label"];
 const RN_PLACEHOLDERS = {
   "ملاحظة بدون عنوان": "Untitled note",
