@@ -78,6 +78,21 @@ class MainActivity : WryActivity() {
         }
     }
 
+    /**
+     * Back button / back gesture: first let the RustyNotes UI close whatever
+     * is open (sheet, editor, preview, non-home tab). Only when we are at the
+     * Home root does back leave the app.
+     */
+    override fun onBackPressed() {
+        try {
+            if (nativeOnBackPressed()) {
+                return
+            }
+        } catch (_: Throwable) {
+        }
+        super.onBackPressed()
+    }
+
     // ------------------------------------------------------------------
     // Native declarations (implemented in Rust, exported from libmain.so)
     // ------------------------------------------------------------------
@@ -118,6 +133,9 @@ class MainActivity : WryActivity() {
 
         @JvmStatic
         external fun nativeDismissAlarm(alarmId: String)
+
+        @JvmStatic
+        external fun nativeOnBackPressed(): Boolean
 
         const val REQ_PICK = 4101
         const val REQ_SAVE = 4102

@@ -88,6 +88,7 @@ pub fn icon_path(name: &str) -> &'static str {
         "key" => "M14 10a4 4 0 1 0-3.5 4L9 15.5V18H6.5v2.5H4V18l6.5-7.5A4 4 0 0 0 14 10zM16.5 8.5h.01",
         "palette_off" => "M4 4l16 16",
         "refresh" => "M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4",
+        "language" => "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z",
         _ => "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16h.01",
     }
 }
@@ -116,25 +117,50 @@ pub fn Icon(name: &'static str, #[props(default = 22)] size: u32) -> Element {
 // Theme helpers
 // ----------------------------------------------------------------------
 
-/// Themes that ignore the light/dark toggle and always render in one mode.
-pub fn forced_dark(theme: ThemeId) -> Option<bool> {
-    match theme {
-        ThemeId::Oled | ThemeId::Mocha | ThemeId::Neon => Some(true),
-        ThemeId::Paper | ThemeId::Sakura | ThemeId::Forest => Some(false),
-        _ => None,
-    }
-}
-
-/// Resolve whether dark mode is active for the given settings.
+/// Resolve whether dark mode is active for the given settings. Every theme
+/// supports both light and dark palettes, so the mode always follows the
+/// user's choice (or the system scheme in "system" mode).
 pub fn effective_dark(settings: &AppSettings, system_dark: bool) -> bool {
-    if let Some(forced) = forced_dark(settings.theme) {
-        return forced;
-    }
     match settings.dark_mode {
         DarkMode::Light => false,
         DarkMode::Dark => true,
         DarkMode::System => system_dark,
     }
+}
+
+/// Parse `#rrggbb` (or `#rgb`) into `(r, g, b)`.
+pub fn parse_hex_color(hex: &str) -> Option<(u8, u8, u8)> {
+    let h = hex.trim().trim_start_matches('#');
+    let full = if h.len() == 3 {
+        h.chars().flat_map(|c| [c, c]).collect::<String>()
+    } else if h.len() == 6 {
+        h.to_string()
+    } else {
+        return None;
+    };
+    let r = u8::from_str_radix(&full[0..2], 16).ok()?;
+    let g = u8::from_str_radix(&full[2..4], 16).ok()?;
+    let b = u8::from_str_radix(&full[4..6], 16).ok()?;
+    Some((r, g, b))
+}
+
+/// Build the inline CSS variables for a custom accent color: the accent
+/// itself, a readable ink color on top of it, and a translucent soft tint.
+pub fn accent_style(accent: &Option<String>) -> String {
+    let Some(hex) = accent else {
+        return String::new();
+    };
+    let Some((r, g, b)) = parse_hex_color(hex) else {
+        return String::new();
+    };
+    // Relative luminance (sRGB approximations) to pick black or white ink.
+    let lum = 0.2126 * (r as f32 / 255.0).powf(2.2)
+        + 0.7152 * (g as f32 / 255.0).powf(2.2)
+        + 0.0722 * (b as f32 / 255.0).powf(2.2);
+    let ink = if lum > 0.38 { "#141414" } else { "#ffffff" };
+    format!(
+        "--accent: #{r:02x}{g:02x}{b:02x}; --accent-ink: {ink}; --accent-soft: rgba({r}, {g}, {b}, 0.16);"
+    )
 }
 
 pub fn code_theme(settings: &AppSettings, system_dark: bool) -> CodeTheme {

@@ -19,6 +19,11 @@ struct Bridge {
 
 static BRIDGE: OnceLock<Bridge> = OnceLock::new();
 static MEDIA_URL: OnceLock<String> = OnceLock::new();
+static AT_ROOT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+pub fn set_at_root(at_root: bool) {
+    AT_ROOT.store(at_root, std::sync::atomic::Ordering::SeqCst);
+}
 
 fn bridge() -> Option<&'static Bridge> {
     BRIDGE.get()
@@ -466,6 +471,22 @@ pub extern "system" fn Java_dev_dioxus_main_MainActivity_nativeSnoozeAlarm(
 ) -> jlong {
     let id = jstring_to_string(&mut env, &alarm_id);
     crate::storage::snooze_alarm(&id, minutes.max(1) as i64).unwrap_or(0)
+}
+
+/// Called by `MainActivity.onBackPressed()`. Returns true when the UI handled
+/// the back press (an overlay/screen was closed); false tells Kotlin to let
+/// the system finish the activity (we are at the Home root).
+#[no_mangle]
+pub extern "system" fn Java_dev_dioxus_main_MainActivity_nativeOnBackPressed(
+    _env: JNIEnv,
+    _class: JClass,
+) -> jboolean {
+    if AT_ROOT.load(std::sync::atomic::Ordering::SeqCst) {
+        JNI_FALSE
+    } else {
+        super::push_intent_action(IntentAction::BackPressed);
+        JNI_TRUE
+    }
 }
 
 /// Called by the alarm "done/dismiss" action.

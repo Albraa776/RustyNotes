@@ -49,6 +49,8 @@ pub enum IntentAction {
     },
     /// Open the app on a specific screen (`backups`, `vault`, …).
     OpenScreen(String),
+    /// Hardware / gesture back was pressed (only delivered when not at root).
+    BackPressed,
 }
 
 /// Permission request results.
@@ -142,6 +144,13 @@ pub fn request_notification_permission() {
 /// Whether notifications are currently allowed.
 pub fn notifications_enabled() -> bool {
     imp::notifications_enabled()
+}
+
+/// Tell the native side whether the UI is currently at its root (Home with no
+/// overlays). When true, the hardware back button exits the app; otherwise
+/// back is routed to the UI as an [`IntentAction::BackPressed`] event.
+pub fn set_at_root(at_root: bool) {
+    imp::set_at_root(at_root)
 }
 
 // ----------------------------------------------------------------------

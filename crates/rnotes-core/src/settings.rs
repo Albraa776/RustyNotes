@@ -27,6 +27,16 @@ pub enum ThemeId {
     Neon,
     /// Black & white print look.
     Mono,
+    /// Aurora: deep night sky with soft teal/violet ribbons (light: frosty mint sky).
+    Aurora,
+    /// Sunset: warm dusk gradients (light: peach morning).
+    Sunset,
+    /// Blueprint: technical drawing grid, cyan lines on navy (light: white paper blueprint).
+    Blueprint,
+    /// Lilac: calm soft purple pastel (light & dark).
+    Lilac,
+    /// Crimson: bold editorial red & cream (light & dark).
+    Crimson,
 }
 
 impl ThemeId {
@@ -43,6 +53,11 @@ impl ThemeId {
             ThemeId::Nord => "nord",
             ThemeId::Neon => "neon",
             ThemeId::Mono => "mono",
+            ThemeId::Aurora => "aurora",
+            ThemeId::Sunset => "sunset",
+            ThemeId::Blueprint => "blueprint",
+            ThemeId::Lilac => "lilac",
+            ThemeId::Crimson => "crimson",
         }
     }
 
@@ -51,7 +66,7 @@ impl ThemeId {
         match self {
             ThemeId::Keep => "كيب الافتراضي",
             ThemeId::LiquidGlass => "الزجاج السائل",
-            ThemeId::Oled => "منتصف الليل OLED",
+            ThemeId::Oled => "أوليد أسود",
             ThemeId::Paper => "ورق دافئ",
             ThemeId::Mocha => "موكا",
             ThemeId::Sakura => "ساكورا",
@@ -59,11 +74,16 @@ impl ThemeId {
             ThemeId::Nord => "نورد",
             ThemeId::Neon => "نيون",
             ThemeId::Mono => "أبيض وأسود",
+            ThemeId::Aurora => "الشفق القطبي",
+            ThemeId::Sunset => "الغروب",
+            ThemeId::Blueprint => "مخطط هندسي",
+            ThemeId::Lilac => "بنفسجي هادئ",
+            ThemeId::Crimson => "قرمزي",
         }
     }
 
     /// All themes in display order.
-    pub const ALL: [ThemeId; 10] = [
+    pub const ALL: [ThemeId; 15] = [
         ThemeId::Keep,
         ThemeId::LiquidGlass,
         ThemeId::Oled,
@@ -74,6 +94,11 @@ impl ThemeId {
         ThemeId::Nord,
         ThemeId::Neon,
         ThemeId::Mono,
+        ThemeId::Aurora,
+        ThemeId::Sunset,
+        ThemeId::Blueprint,
+        ThemeId::Lilac,
+        ThemeId::Crimson,
     ];
 }
 
@@ -324,6 +349,6 @@ mod tests {
         let mut keys: Vec<&str> = ThemeId::ALL.iter().map(|t| t.key()).collect();
         keys.sort();
         keys.dedup();
-        assert_eq!(keys.len(), 10);
+        assert_eq!(keys.len(), 15);
     }
 }

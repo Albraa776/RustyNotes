@@ -10,15 +10,23 @@ use crate::storage;
 use crate::ui::home::{view_mode_icon, view_mode_label};
 use crate::ui::{Icon, Toggle};
 
-const ACCENTS: [(&str, &str); 8] = [
+const ACCENTS: [(&str, &str); 16] = [
     ("#ffb74d", "كهرماني"),
-    ("#4fc3f7", "سماوي"),
-    ("#81c784", "أخضر"),
-    ("#ba68c8", "بنفسجي"),
-    ("#f06292", "وردي"),
     ("#ff8a65", "مرجاني"),
-    ("#64b5f6", "أزرق"),
+    ("#ef5350", "أحمر"),
+    ("#f06292", "وردي"),
+    ("#d946ef", "أرجواني"),
+    ("#ab47bc", "بنفسجي"),
+    ("#7c6cf6", "نيلي"),
+    ("#5c6bc0", "أزرق داكن"),
+    ("#4fc3f7", "سماوي"),
+    ("#38bdf8", "أزرق"),
+    ("#26a69a", "تركواز"),
+    ("#34d399", "زمردي"),
+    ("#81c784", "أخضر"),
+    ("#a3e635", "ليموني"),
     ("#a1887f", "بني"),
+    ("#78909c", "رمادي"),
 ];
 
 #[component]
@@ -57,6 +65,13 @@ pub fn SettingsView() -> Element {
     let confirm_deletes = s.confirm_deletes;
     let link_previews = s.link_previews;
     let accent = s.accent.clone().unwrap_or_default();
+    let locale = s.locale.clone();
+    let is_en = locale == "en";
+    let accent_input = if accent.is_empty() {
+        "#ffb74d".to_string()
+    } else {
+        accent.clone()
+    };
     let notif_ok = platform::notifications_enabled();
     let version = rnotes_core::version();
     let backup_off = freq == BackupFrequency::Off;
@@ -79,6 +94,21 @@ pub fn SettingsView() -> Element {
                 }
             }
             div { class: "notes-scroll",
+                // ── Language ────────────────────────────────────────
+                section { class: "set-section",
+                    h3 { class: "set-title", Icon { name: "language", size: 17 } " اللغة" }
+                    div { class: "set-row",
+                        span { class: "set-label", Icon { name: "language", size: 16 } " لغة الواجهة" }
+                        div { class: "seg-row lang-seg",
+                            LangBtn { label: "العربية".to_string(), code: "ar".to_string(), active: locale == "ar" }
+                            LangBtn { label: "English".to_string(), code: "en".to_string(), active: is_en }
+                        }
+                    }
+                    p { class: "muted-note",
+                        if is_en { "English interface (left to right) with full mixed-text support." } else { "الواجهة بالعربية (RTL) مع دعم كامل للنصوص المختلطة." }
+                    }
+                }
+
                 // ── Appearance ───────────────────────────────────────
                 section { class: "set-section",
                     h3 { class: "set-title", Icon { name: "palette", size: 17 } " المظهر والثيمات" }
@@ -95,22 +125,46 @@ pub fn SettingsView() -> Element {
                             DarkModeBtn { label: "داكن".to_string(), value: DarkMode::Dark, active: dark_mode == DarkMode::Dark }
                         }
                     }
-                    if let Some(forced) = crate::ui::forced_dark(theme) {
-                        p { class: "muted-note",
-                            if forced { "هذا الثيم داكن دائماً." } else { "هذا الثيم فاتح دائماً." }
-                        }
-                    }
-                    div { class: "set-row",
+                    p { class: "muted-note", "كل الثيمات تعمل بالوضع الفاتح والداكن." }
+                    div { class: "set-row accent-block",
                         span { class: "set-label", Icon { name: "sparkle", size: 16 } " لون التمييز" }
-                        div { class: "accent-row",
-                            for (hex, name) in ACCENTS.iter() {
-                                AccentDot { key: "{hex}", hex: (*hex).to_string(), name: (*name).to_string(), active: accent == *hex }
+                        div { class: "accent-controls",
+                            div { class: "accent-custom-row",
+                                label { class: "accent-custom", title: "لون مخصص",
+                                    input {
+                                        r#type: "color",
+                                        class: "accent-input",
+                                        value: "{accent_input}",
+                                        oninput: move |e| {
+                                            let mut x = app.settings();
+                                            x.accent = Some(e.value());
+                                            state::save_settings(app, x);
+                                        },
+                                    }
+                                    span { class: "accent-custom-label", Icon { name: "palette", size: 15 } " لون مخصص…" }
+                                }
+                                if !accent.is_empty() {
+                                    button {
+                                        class: "btn btn-small accent-reset",
+                                        onclick: move |_| {
+                                            let mut x = app.settings();
+                                            x.accent = None;
+                                            state::save_settings(app, x);
+                                        },
+                                        "إعادة التعيين"
+                                    }
+                                }
+                            }
+                            div { class: "accent-row",
+                                for (hex, name) in ACCENTS.iter() {
+                                    AccentDot { key: "{hex}", hex: (*hex).to_string(), name: (*name).to_string(), active: accent == *hex }
+                                }
                             }
                         }
                     }
                     div { class: "set-row",
                         span { class: "set-label", Icon { name: "heading", size: 16 } " حجم الخط" }
-                        div { class: "seg-row",
+                        div { class: "seg-row font-seg",
                             FontSizeBtn { label: "صغير".to_string(), value: FontSize::Small, active: font_size == FontSize::Small }
                             FontSizeBtn { label: "متوسط".to_string(), value: FontSize::Medium, active: font_size == FontSize::Medium }
                             FontSizeBtn { label: "كبير".to_string(), value: FontSize::Large, active: font_size == FontSize::Large }
@@ -438,6 +492,20 @@ fn ThemeCard(theme: ThemeId, active: bool) -> Element {
 }
 
 #[component]
+fn LangBtn(label: String, code: String, active: bool) -> Element {
+    let mut app = use_context::<App>();
+    let cls = if active { "seg-btn active" } else { "seg-btn" };
+    let _ = &mut app;
+    rsx! {
+        button {
+            class: "{cls}",
+            onclick: move |_| state::set_locale(app, &code),
+            "{label}"
+        }
+    }
+}
+
+#[component]
 fn DarkModeBtn(label: String, value: DarkMode, active: bool) -> Element {
     let mut app = use_context::<App>();
     let cls = if active { "seg-btn active" } else { "seg-btn" };
@@ -603,7 +671,7 @@ pub fn OnboardingOverlay() -> Element {
                         span { class: "chip", Icon { name: "bell", size: 13 } " منبهات لكل ملاحظة" }
                         span { class: "chip", Icon { name: "save", size: 13 } " نسخ تلقائي صامت" }
                         span { class: "chip", Icon { name: "image", size: 13 } " صور وفيديو" }
-                        span { class: "chip", Icon { name: "palette", size: 13 } " 10 ثيمات" }
+                        span { class: "chip", Icon { name: "palette", size: 13 } " 15 ثيمات" }
                     }
                     button {
                         class: "btn btn-primary btn-wide btn-big",

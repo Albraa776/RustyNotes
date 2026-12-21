@@ -42,3 +42,4 @@ pub fn request_notification_permission() {}
 pub fn notifications_enabled() -> bool {
     false
 }
+pub fn set_at_root(_at_root: bool) {}

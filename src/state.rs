@@ -1742,5 +1742,77 @@ fn handle_intent_action(mut app: App, act: IntentAction) {
                 }
             }
         }
+        IntentAction::BackPressed => back_navigation(app),
     }
+}
+
+/// Whether the UI is at its root (Home, nothing open). The hardware back
+/// button exits the app only from here.
+pub fn is_at_root(app: App) -> bool {
+    let onboarding = !app.settings().onboarding_done;
+    if onboarding {
+        return false;
+    }
+    if app.lightbox.read().is_some() {
+        return false;
+    }
+    if app.template_edit.read().is_some() {
+        return false;
+    }
+    if app.sheet() != Sheet::None {
+        return false;
+    }
+    if app.editor.read().is_some() {
+        return false;
+    }
+    if app.preview.read().is_some() {
+        return false;
+    }
+    app.screen() == Screen::Home
+}
+
+/// Handle a back press: close the topmost overlay, go back inside the
+/// preview, return to the Home tab, or (at root) do nothing (Kotlin finishes
+/// the activity in that case).
+pub fn back_navigation(mut app: App) {
+    if app.lightbox.read().is_some() {
+        app.lightbox.set(None);
+        return;
+    }
+    if app.template_edit.read().is_some() {
+        app.template_edit.set(None);
+        return;
+    }
+    if app.sheet.read().clone() != Sheet::None {
+        app.sheet.set(Sheet::None);
+        return;
+    }
+    if app.editor.read().is_some() {
+        close_editor(app);
+        return;
+    }
+    if let Some(mut p) = app.preview() {
+        if p.open_note.is_some() {
+            p.open_note = None;
+            app.preview.set(Some(p));
+            return;
+        }
+        if !p.query.is_empty() {
+            p.query = String::new();
+            app.preview.set(Some(p));
+            return;
+        }
+        app.preview.set(None);
+        return;
+    }
+    if app.screen() != Screen::Home {
+        app.screen.set(Screen::Home);
+    }
+}
+
+/// Persist a new UI language (`ar` or `en`).
+pub fn set_locale(app: App, locale: &str) {
+    let mut s = app.settings();
+    s.locale = if locale == "en" { "en".to_string() } else { "ar".to_string() };
+    save_settings(app, s);
 }

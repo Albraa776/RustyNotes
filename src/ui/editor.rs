@@ -52,21 +52,20 @@ pub fn EditorOverlay() -> Element {
     let alarm_chip = crate::ui::alarm_chip_label(&note, state::now());
     let alarm_count = note.alarms.iter().filter(|a| a.enabled).count();
 
-    let preview_html = if view == EditorView::Preview {
-        if in_vault {
-            if let Some(session) = app.vault_session() {
+    let preview_html = if body.trim().is_empty() {
+        String::new()
+    } else if in_vault {
+        match app.vault_session() {
+            Some(session) => {
                 let resolver = EditorVaultMedia {
                     content: &session.content,
                 };
                 rnotes_core::markdown::render_markdown(&body, code_theme, &resolver)
-            } else {
-                String::new()
             }
-        } else {
-            crate::ui::render_live_markdown(&body, &settings, system_dark)
+            None => String::new(),
         }
     } else {
-        String::new()
+        crate::ui::render_live_markdown(&body, &settings, system_dark)
     };
 
     // Thumbnails for attachments (data URLs for vault notes, server URLs otherwise).
@@ -204,11 +203,26 @@ pub fn EditorOverlay() -> Element {
                         autocomplete: "off",
                         oninput: move |e| state::editor_update(app, |n| n.body = e.value()),
                     }
+                    if !preview_html.trim().is_empty() {
+                        div { class: "live-preview",
+                            div { class: "live-preview-head",
+                                Icon { name: "eye", size: 14 }
+                                span { class: "live-preview-title", "معاينة حية" }
+                                span { class: "live-preview-sub", "تتحدث مباشرة أثناء الكتابة" }
+                            }
+                            MarkdownView {
+                                html: preview_html.clone(),
+                                note_id: note.id.clone(),
+                                vault: in_vault,
+                                class: "live-preview-body".to_string(),
+                            }
+                        }
+                    }
                 } else {
                     if preview_html.trim().is_empty() || body.trim().is_empty() {
                         p { class: "editor-preview-empty", "لا يوجد محتوى للمعاينة بعد." }
                     } else {
-                        MarkdownView { html: preview_html, note_id: note.id.clone(), vault: in_vault, class: "editor-preview".to_string() }
+                        MarkdownView { html: preview_html.clone(), note_id: note.id.clone(), vault: in_vault, class: "editor-preview".to_string() }
                     }
                 }
 
