@@ -3,7 +3,7 @@
 
 use crate::state::{self, App, EditorView, Sheet};
 use crate::storage;
-use crate::ui::{Icon, MarkdownView, SheetShell, Toggle};
+use crate::ui::{DateField, Icon, MarkdownView, SheetShell, TimeField, Toggle};
 use chrono::{Datelike, NaiveDate, NaiveTime, Timelike};
 use dioxus::prelude::*;
 use rnotes_core::alarm::{local_from_ms, ms_from_local};
@@ -205,10 +205,10 @@ pub fn EditorOverlay() -> Element {
                         oninput: move |e| state::editor_update(app, |n| n.body = e.value()),
                     }
                 } else {
-                    if title.trim().is_empty() {
-                        div { class: "editor-title-view empty", "ملاحظة بدون عنوان" }
-                    } else {
+                    if !title.trim().is_empty() {
                         div { class: "editor-title-view", "{title}" }
+                    } else if body.trim().is_empty() {
+                        div { class: "editor-title-view empty", "ملاحظة بدون عنوان" }
                     }
                     if preview_html.trim().is_empty() || body.trim().is_empty() {
                         p { class: "editor-preview-empty", "لا يوجد محتوى للمعاينة بعد." }
@@ -416,31 +416,11 @@ fn anchor_date_value(ms: i64) -> String {
     format!("{:04}-{:02}-{:02}", d.year(), d.month(), d.day())
 }
 
-fn anchor_time_value(ms: i64) -> String {
-    let d = local_from_ms(ms);
-    format!("{:02}:{:02}", d.hour(), d.minute())
-}
-
-fn with_anchor_time_ms(ms: i64, date_str: &str, fallback_keep: bool) -> Option<i64> {
+fn with_anchor_time_ms(ms: i64, date_str: &str) -> Option<i64> {
     let cur = local_from_ms(ms);
     let time = NaiveTime::from_hms_opt(cur.hour(), cur.minute(), 0)?;
-    match NaiveDate::parse_from_str(date_str, "%Y-%m-%d") {
-        Ok(d) => ms_from_local(d.and_time(time)),
-        Err(_) => {
-            if fallback_keep {
-                None
-            } else {
-                None
-            }
-        }
-    }
-}
-
-fn with_time_of_day_ms(ms: i64, time_str: &str) -> Option<i64> {
-    let cur = local_from_ms(ms);
-    let date = cur.date_naive();
-    let t = NaiveTime::parse_from_str(time_str, "%H:%M").ok()?;
-    ms_from_local(date.and_time(t))
+    let d = NaiveDate::parse_from_str(date_str, "%Y-%m-%d").ok()?;
+    ms_from_local(d.and_time(time))
 }
 
 fn update_draft(mut app: App, f: impl FnOnce(&mut Alarm)) {
@@ -465,7 +445,9 @@ pub fn AlarmSheet() -> Element {
     let exists = ed.note.alarms.iter().any(|a| a.id == draft.id);
     let anchor = draft.anchor;
     let date_str = anchor_date_value(anchor);
-    let time_str = anchor_time_value(anchor);
+    let anchor_local = local_from_ms(anchor);
+    let anchor_hour = anchor_local.hour() as u8;
+    let anchor_min = anchor_local.minute() as u8;
     let repeat = draft.repeat.clone();
     let now = state::now();
     let quiet = app.settings().quiet_hours;
@@ -505,9 +487,6 @@ pub fn AlarmSheet() -> Element {
     let realert_min = draft.realert_every_minutes.unwrap_or(10);
     let realert_label = format!("إعادة التنبيه كل {realert_min} دقيقة حتى التأكيد");
     let pre_alert = draft.pre_alert_minutes;
-    let pre_alert_val = pre_alert
-        .map(|x| x.to_string())
-        .unwrap_or_else(|| "none".to_string());
     let stop_on_done = draft.stop_on_checklist_done;
     let snooze = draft.snooze_minutes;
     let label = draft.label.clone();
@@ -525,7 +504,6 @@ pub fn AlarmSheet() -> Element {
 
     // Closure helpers (all capture `app` which is Copy).
     let anchor_date = date_str.clone();
-    let anchor_time = time_str.clone();
 
     rsx! {
         SheetShell {
@@ -546,14 +524,11 @@ pub fn AlarmSheet() -> Element {
                 div { class: "alarm-row two",
                     div { class: "alarm-field",
                         label { class: "field-label", "التاريخ" }
-                        input {
-                            r#type: "date",
-                            class: "text-input",
-                            value: "{anchor_date}",
-                            onchange: move |e| {
-                                let v = e.value();
+                        DateField {
+                            date: anchor_date.clone(),
+                            on_change: move |v: String| {
                                 let cur = app.editor().and_then(|x| x.alarm_draft.map(|d| d.anchor)).unwrap_or(0);
-                                if let Some(ms) = with_anchor_time_ms(cur, &v, false) {
+                                if let Some(ms) = with_anchor_time_ms(cur, &v) {
                                     update_draft(app, move |d| d.anchor = ms);
                                 }
                             },
@@ -561,15 +536,16 @@ pub fn AlarmSheet() -> Element {
                     }
                     div { class: "alarm-field",
                         label { class: "field-label", "الوقت" }
-                        input {
-                            r#type: "time",
-                            class: "text-input",
-                            value: "{anchor_time}",
-                            onchange: move |e| {
-                                let v = e.value();
+                        TimeField {
+                            hour: anchor_hour,
+                            minute: anchor_min,
+                            on_change: move |(h, m): (u8, u8)| {
                                 let cur = app.editor().and_then(|x| x.alarm_draft.map(|d| d.anchor)).unwrap_or(0);
-                                if let Some(ms) = with_time_of_day_ms(cur, &v) {
-                                    update_draft(app, move |d| d.anchor = ms);
+                                let date = local_from_ms(cur).date_naive();
+                                if let Some(t) = NaiveTime::from_hms_opt(h as u32, m as u32, 0) {
+                                    if let Some(ms) = ms_from_local(date.and_time(t)) {
+                                        update_draft(app, move |d| d.anchor = ms);
+                                    }
                                 }
                             },
                         }
@@ -607,23 +583,13 @@ pub fn AlarmSheet() -> Element {
                                 update_draft(app, move |d| d.repeat = RepeatRule::Interval { unit, every: n });
                             },
                         }
-                        select {
-                            class: "text-input",
-                            value: "{unit_key(int_unit)}",
-                            onchange: move |e| {
-                                let unit = unit_from_key(&e.value());
-                                let every = match app.editor().and_then(|x| x.alarm_draft.map(|d| d.repeat)) {
-                                    Some(RepeatRule::Interval { every, .. }) => every,
-                                    _ => 1,
-                                };
-                                update_draft(app, move |d| d.repeat = RepeatRule::Interval { unit, every });
-                            },
-                            option { value: "minute", "دقيقة" }
-                            option { value: "hour", "ساعة" }
-                            option { value: "day", "يوم" }
-                            option { value: "week", "أسبوع" }
-                            option { value: "month", "شهر" }
-                            option { value: "year", "سنة" }
+                        div { class: "chip-wrap",
+                            UnitChip { key: "u-minute", label: "دقيقة".to_string(), unit: RepeatUnit::Minute, active: int_unit == RepeatUnit::Minute }
+                            UnitChip { key: "u-hour", label: "ساعة".to_string(), unit: RepeatUnit::Hour, active: int_unit == RepeatUnit::Hour }
+                            UnitChip { key: "u-day", label: "يوم".to_string(), unit: RepeatUnit::Day, active: int_unit == RepeatUnit::Day }
+                            UnitChip { key: "u-week", label: "أسبوع".to_string(), unit: RepeatUnit::Week, active: int_unit == RepeatUnit::Week }
+                            UnitChip { key: "u-month", label: "شهر".to_string(), unit: RepeatUnit::Month, active: int_unit == RepeatUnit::Month }
+                            UnitChip { key: "u-year", label: "سنة".to_string(), unit: RepeatUnit::Year, active: int_unit == RepeatUnit::Year }
                         }
                     }
                 }
@@ -726,37 +692,28 @@ pub fn AlarmSheet() -> Element {
 
             div { class: "alarm-section",
                 div { class: "field-label", "خيارات ذكية" }
-                div { class: "option-row",
+                div { class: "option-block",
                     span { class: "option-label", "مدة الغفوة" }
-                    select {
-                        class: "text-input small",
-                        value: "{snooze}",
-                        onchange: move |e| {
-                            let n = e.value().parse::<u32>().unwrap_or(10);
-                            update_draft(app, move |d| d.snooze_minutes = n);
-                        },
-                        option { value: "5", "5 دقائق" }
-                        option { value: "10", "10 دقائق" }
-                        option { value: "15", "15 دقيقة" }
-                        option { value: "30", "30 دقيقة" }
-                        option { value: "60", "ساعة" }
+                    div { class: "chip-wrap",
+                        NumChip { key: "sn-5", label: "5 دقائق".to_string(), value: 5, active: snooze == 5, on_pick: move |v: u32| update_draft(app, move |d| d.snooze_minutes = v) }
+                        NumChip { key: "sn-10", label: "10 دقائق".to_string(), value: 10, active: snooze == 10, on_pick: move |v: u32| update_draft(app, move |d| d.snooze_minutes = v) }
+                        NumChip { key: "sn-15", label: "15 دقيقة".to_string(), value: 15, active: snooze == 15, on_pick: move |v: u32| update_draft(app, move |d| d.snooze_minutes = v) }
+                        NumChip { key: "sn-30", label: "30 دقيقة".to_string(), value: 30, active: snooze == 30, on_pick: move |v: u32| update_draft(app, move |d| d.snooze_minutes = v) }
+                        NumChip { key: "sn-60", label: "ساعة".to_string(), value: 60, active: snooze == 60, on_pick: move |v: u32| update_draft(app, move |d| d.snooze_minutes = v) }
                     }
                 }
-                div { class: "option-row",
+                div { class: "option-block",
                     span { class: "option-label", "تنبيه مسبق" }
-                    select {
-                        class: "text-input small",
-                        value: "{pre_alert_val}",
-                        onchange: move |e| {
-                            let v = e.value();
-                            let val = if v.is_empty() || v == "none" { None } else { v.parse::<u32>().ok() };
-                            update_draft(app, move |d| d.pre_alert_minutes = val);
-                        },
-                        option { value: "none", "بدون" }
-                        option { value: "5", "قبل 5 دقائق" }
-                        option { value: "15", "قبل 15 دقيقة" }
-                        option { value: "30", "قبل 30 دقيقة" }
-                        option { value: "60", "قبل ساعة" }
+                    div { class: "chip-wrap",
+                        button {
+                            class: if pre_alert.is_none() { "chip chip-btn active" } else { "chip chip-btn" },
+                            onclick: move |_| update_draft(app, |d| d.pre_alert_minutes = None),
+                            "بدون"
+                        }
+                        NumChip { key: "pa-5", label: "قبل 5 دقائق".to_string(), value: 5, active: pre_alert == Some(5), on_pick: move |v: u32| update_draft(app, move |d| d.pre_alert_minutes = Some(v)) }
+                        NumChip { key: "pa-15", label: "قبل 15 دقيقة".to_string(), value: 15, active: pre_alert == Some(15), on_pick: move |v: u32| update_draft(app, move |d| d.pre_alert_minutes = Some(v)) }
+                        NumChip { key: "pa-30", label: "قبل 30 دقيقة".to_string(), value: 30, active: pre_alert == Some(30), on_pick: move |v: u32| update_draft(app, move |d| d.pre_alert_minutes = Some(v)) }
+                        NumChip { key: "pa-60", label: "قبل ساعة".to_string(), value: 60, active: pre_alert == Some(60), on_pick: move |v: u32| update_draft(app, move |d| d.pre_alert_minutes = Some(v)) }
                     }
                 }
                 div { class: "option-row",
@@ -771,17 +728,11 @@ pub fn AlarmSheet() -> Element {
                     }
                 }
                 if realert_on {
-                    select {
-                        class: "text-input small",
-                        value: "{realert_min}",
-                        onchange: move |e| {
-                            let n = e.value().parse::<u32>().unwrap_or(10).max(1);
-                            update_draft(app, move |d| d.realert_every_minutes = Some(n));
-                        },
-                        option { value: "5", "كل 5 دقائق" }
-                        option { value: "10", "كل 10 دقائق" }
-                        option { value: "15", "كل 15 دقيقة" }
-                        option { value: "30", "كل 30 دقيقة" }
+                    div { class: "chip-wrap",
+                        NumChip { key: "ra-5", label: "كل 5 دقائق".to_string(), value: 5, active: realert_min == 5, on_pick: move |v: u32| update_draft(app, move |d| d.realert_every_minutes = Some(v)) }
+                        NumChip { key: "ra-10", label: "كل 10 دقائق".to_string(), value: 10, active: realert_min == 10, on_pick: move |v: u32| update_draft(app, move |d| d.realert_every_minutes = Some(v)) }
+                        NumChip { key: "ra-15", label: "كل 15 دقيقة".to_string(), value: 15, active: realert_min == 15, on_pick: move |v: u32| update_draft(app, move |d| d.realert_every_minutes = Some(v)) }
+                        NumChip { key: "ra-30", label: "كل 30 دقيقة".to_string(), value: 30, active: realert_min == 30, on_pick: move |v: u32| update_draft(app, move |d| d.realert_every_minutes = Some(v)) }
                     }
                 }
                 div { class: "option-row",
@@ -841,34 +792,51 @@ fn local_weekday(ms: i64) -> u8 {
     local_from_ms(ms).weekday().num_days_from_monday() as u8
 }
 
-fn unit_key(u: RepeatUnit) -> &'static str {
-    match u {
-        RepeatUnit::Minute => "minute",
-        RepeatUnit::Hour => "hour",
-        RepeatUnit::Day => "day",
-        RepeatUnit::Week => "week",
-        RepeatUnit::Month => "month",
-        RepeatUnit::Year => "year",
-    }
-}
-
-fn unit_from_key(k: &str) -> RepeatUnit {
-    match k {
-        "minute" => RepeatUnit::Minute,
-        "hour" => RepeatUnit::Hour,
-        "day" => RepeatUnit::Day,
-        "week" => RepeatUnit::Week,
-        "month" => RepeatUnit::Month,
-        _ => RepeatUnit::Year,
-    }
-}
-
 trait UnitExt {
     fn max_day_default(self) -> RepeatUnit;
 }
 impl UnitExt for RepeatUnit {
     fn max_day_default(self) -> RepeatUnit {
         self
+    }
+}
+
+#[component]
+fn UnitChip(label: String, unit: RepeatUnit, active: bool) -> Element {
+    let mut app = use_context::<App>();
+    let cls = if active {
+        "chip chip-btn active"
+    } else {
+        "chip chip-btn"
+    };
+    rsx! {
+        button {
+            class: "{cls}",
+            onclick: move |_| {
+                let every = match app.editor().and_then(|x| x.alarm_draft.map(|d| d.repeat)) {
+                    Some(RepeatRule::Interval { every, .. }) => every,
+                    _ => 1,
+                };
+                update_draft(app, move |d| d.repeat = RepeatRule::Interval { unit, every });
+            },
+            "{label}"
+        }
+    }
+}
+
+#[component]
+fn NumChip(label: String, value: u32, active: bool, on_pick: EventHandler<u32>) -> Element {
+    let cls = if active {
+        "chip chip-btn active"
+    } else {
+        "chip chip-btn"
+    };
+    rsx! {
+        button {
+            class: "{cls}",
+            onclick: move |_| on_pick.call(value),
+            "{label}"
+        }
     }
 }
 

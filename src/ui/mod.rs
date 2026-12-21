@@ -3,9 +3,12 @@
 pub mod backups;
 pub mod editor;
 pub mod home;
+pub mod pickers;
 pub mod settings;
 pub mod sheets;
 pub mod vault;
+
+pub use pickers::{ColorPickerModal, DateField, TimeField};
 
 use dioxus::prelude::*;
 use rnotes_core::markdown::{render_markdown, CodeTheme};

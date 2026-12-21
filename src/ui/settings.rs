@@ -8,7 +8,7 @@ use crate::platform;
 use crate::state::{self, App, Sheet};
 use crate::storage;
 use crate::ui::home::{view_mode_icon, view_mode_label};
-use crate::ui::{Icon, Toggle};
+use crate::ui::{ColorPickerModal, Icon, TimeField, Toggle};
 
 const ACCENTS: [(&str, &str); 16] = [
     ("#ffb74d", "كهرماني"),
@@ -29,6 +29,16 @@ const ACCENTS: [(&str, &str); 16] = [
     ("#78909c", "رمادي"),
 ];
 
+const WEEKDAYS: [&str; 7] = [
+    "الاثنين",
+    "الثلاثاء",
+    "الأربعاء",
+    "الخميس",
+    "الجمعة",
+    "السبت",
+    "الأحد",
+];
+
 #[component]
 pub fn SettingsView() -> Element {
     let mut app = use_context::<App>();
@@ -36,6 +46,7 @@ pub fn SettingsView() -> Element {
     let stats = app.stats();
     let backup_files = app.backup_files();
     let total_backup_size: u64 = backup_files.iter().map(|f| f.size).sum();
+    let mut color_open = use_signal(|| false);
 
     let theme = s.theme;
     let dark_mode = s.dark_mode;
@@ -45,7 +56,6 @@ pub fn SettingsView() -> Element {
     let card_size = s.card_size;
     let backup_on = s.backup.enabled;
     let freq = s.backup.frequency;
-    let backup_time = format!("{:02}:{:02}", s.backup.hour, s.backup.minute);
     let weekday = s.backup.weekday;
     let day_of_month = s.backup.day_of_month;
     let bmonth = s.backup.month;
@@ -141,17 +151,12 @@ pub fn SettingsView() -> Element {
                         span { class: "set-label", Icon { name: "sparkle", size: 16 } " لون التمييز" }
                         div { class: "accent-controls",
                             div { class: "accent-custom-row",
-                                label { class: "accent-custom", title: "لون مخصص",
-                                    input {
-                                        r#type: "color",
-                                        class: "accent-input",
-                                        value: "{accent_input}",
-                                        oninput: move |e| {
-                                            let mut x = app.settings();
-                                            x.accent = Some(e.value());
-                                            state::save_settings(app, x);
-                                        },
-                                    }
+                                button {
+                                    r#type: "button",
+                                    class: "accent-custom",
+                                    title: "لون مخصص",
+                                    onclick: move |_| color_open.set(true),
+                                    span { class: "accent-swatch-mini", style: "background: {accent_input};" }
                                     span { class: "accent-custom-label", Icon { name: "palette", size: 15 } " لون مخصص…" }
                                 }
                                 if !accent.is_empty() {
@@ -253,18 +258,14 @@ pub fn SettingsView() -> Element {
                         }
                         div { class: "set-row",
                             span { class: "set-label", "وقت النسخ" }
-                            input {
-                                r#type: "time",
-                                class: "text-input small",
-                                value: "{backup_time}",
-                                onchange: move |e| {
-                                    let v = e.value();
-                                    let mut parts = v.split(':');
-                                    let h: u8 = parts.next().and_then(|x| x.parse().ok()).unwrap_or(2).min(23);
-                                    let m: u8 = parts.next().and_then(|x| x.parse().ok()).unwrap_or(0).min(59);
+                            TimeField {
+                                hour: s.backup.hour,
+                                minute: s.backup.minute,
+                                small: true,
+                                on_change: move |(h, m): (u8, u8)| {
                                     let mut x = app.settings();
-                                    x.backup.hour = h;
-                                    x.backup.minute = m;
+                                    x.backup.hour = h.min(23);
+                                    x.backup.minute = m.min(59);
                                     state::save_settings(app, x);
                                 },
                             }
@@ -272,21 +273,15 @@ pub fn SettingsView() -> Element {
                         if is_weekly {
                             div { class: "set-row",
                                 span { class: "set-label", "يوم الأسبوع" }
-                                select {
-                                    class: "text-input small",
-                                    value: "{weekday}",
-                                    onchange: move |e| {
-                                        let mut x = app.settings();
-                                        x.backup.weekday = e.value().parse::<u8>().unwrap_or(4).min(6);
-                                        state::save_settings(app, x);
-                                    },
-                                    option { value: "0", "الاثنين" }
-                                    option { value: "1", "الثلاثاء" }
-                                    option { value: "2", "الأربعاء" }
-                                    option { value: "3", "الخميس" }
-                                    option { value: "4", "الجمعة" }
-                                    option { value: "5", "السبت" }
-                                    option { value: "6", "الأحد" }
+                                div { class: "chip-wrap",
+                                    for (idx, name) in WEEKDAYS.iter().enumerate() {
+                                        WeekdayChip {
+                                            key: "wd-{idx}",
+                                            label: name.to_string(),
+                                            value: idx as u8,
+                                            active: weekday == idx as u8,
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -463,6 +458,18 @@ pub fn SettingsView() -> Element {
                 }
                 div { class: "scroll-spacer" }
             }
+            if color_open() {
+                ColorPickerModal {
+                    initial: accent_input.clone(),
+                    on_close: move |_| color_open.set(false),
+                    on_apply: move |hex: String| {
+                        let mut x = app.settings();
+                        x.accent = Some(hex);
+                        state::save_settings(app, x);
+                        color_open.set(false);
+                    },
+                }
+            }
         }
     }
 }
@@ -630,19 +637,47 @@ fn FreqChip(label: String, value: BackupFrequency, active: bool) -> Element {
 }
 
 #[component]
+fn WeekdayChip(label: String, value: u8, active: bool) -> Element {
+    let mut app = use_context::<App>();
+    let cls = if active {
+        "chip chip-btn active"
+    } else {
+        "chip chip-btn"
+    };
+    rsx! {
+        button {
+            class: "{cls}",
+            onclick: move |_| {
+                let mut s = app.settings();
+                s.backup.weekday = value.min(6);
+                state::save_settings(app, s);
+            },
+            "{label}"
+        }
+    }
+}
+
+#[component]
 fn QuietTime(value: String, is_start: bool) -> Element {
     let mut app = use_context::<App>();
+    let mut parts = value.split(':');
+    let h: u8 = parts
+        .next()
+        .and_then(|x| x.parse().ok())
+        .unwrap_or(0)
+        .min(23);
+    let m: u8 = parts
+        .next()
+        .and_then(|x| x.parse().ok())
+        .unwrap_or(0)
+        .min(59);
     rsx! {
-        input {
-            r#type: "time",
-            class: "text-input small",
-            value: "{value}",
-            onchange: move |e| {
-                let v = e.value();
-                let mut parts = v.split(':');
-                let h: u16 = parts.next().and_then(|x| x.parse().ok()).unwrap_or(0).min(23);
-                let m: u16 = parts.next().and_then(|x| x.parse().ok()).unwrap_or(0).min(59);
-                let mins = h * 60 + m;
+        TimeField {
+            hour: h,
+            minute: m,
+            small: true,
+            on_change: move |(nh, nm): (u8, u8)| {
+                let mins = nh as u16 * 60 + nm as u16;
                 let mut s = app.settings();
                 if is_start { s.quiet_hours.start_minute = mins; } else { s.quiet_hours.end_minute = mins; }
                 state::save_settings(app, s);
@@ -662,7 +697,6 @@ pub fn OnboardingOverlay() -> Element {
     let mut s = app.settings();
     let freq = s.backup.frequency;
     let enabled = s.backup.enabled;
-    let time_val = format!("{:02}:{:02}", s.backup.hour, s.backup.minute);
     let weekday = s.backup.weekday;
     let day_of_month = s.backup.day_of_month;
     let st = step();
@@ -710,18 +744,14 @@ pub fn OnboardingOverlay() -> Element {
                     if enabled && freq != BackupFrequency::Off {
                         div { class: "onboard-time-row",
                             label { class: "field-label", "الوقت" }
-                            input {
-                                r#type: "time",
-                                class: "text-input",
-                                value: "{time_val}",
-                                onchange: move |e| {
-                                    let v = e.value();
-                                    let mut parts = v.split(':');
-                                    let h: u8 = parts.next().and_then(|x| x.parse().ok()).unwrap_or(2).min(23);
-                                    let m: u8 = parts.next().and_then(|x| x.parse().ok()).unwrap_or(0).min(59);
+                            TimeField {
+                                hour: s.backup.hour,
+                                minute: s.backup.minute,
+                                small: true,
+                                on_change: move |(h, m): (u8, u8)| {
                                     let mut cur = app.settings();
-                                    cur.backup.hour = h;
-                                    cur.backup.minute = m;
+                                    cur.backup.hour = h.min(23);
+                                    cur.backup.minute = m.min(59);
                                     state::save_settings(app, cur);
                                 },
                             }
@@ -729,17 +759,15 @@ pub fn OnboardingOverlay() -> Element {
                         if is_weekly {
                             div { class: "onboard-time-row",
                                 label { class: "field-label", "يوم الأسبوع" }
-                                select {
-                                    class: "text-input",
-                                    value: "{weekday}",
-                                    onchange: move |e| { let mut cur = app.settings(); cur.backup.weekday = e.value().parse::<u8>().unwrap_or(4).min(6); state::save_settings(app, cur); },
-                                    option { value: "0", "الاثنين" }
-                                    option { value: "1", "الثلاثاء" }
-                                    option { value: "2", "الأربعاء" }
-                                    option { value: "3", "الخميس" }
-                                    option { value: "4", "الجمعة" }
-                                    option { value: "5", "السبت" }
-                                    option { value: "6", "الأحد" }
+                                div { class: "chip-wrap",
+                                    for (idx, name) in WEEKDAYS.iter().enumerate() {
+                                        WeekdayChip {
+                                            key: "owd-{idx}",
+                                            label: name.to_string(),
+                                            value: idx as u8,
+                                            active: weekday == idx as u8,
+                                        }
+                                    }
                                 }
                             }
                         }

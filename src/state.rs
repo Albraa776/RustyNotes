@@ -430,6 +430,11 @@ const AR_WEEKDAYS: [&str; 7] = [
 
 use chrono::Timelike;
 
+/// Arabic month name for a 1-based month number.
+pub fn month_name_ar(month: u32) -> &'static str {
+    AR_MONTHS[(month.clamp(1, 12) as usize) - 1]
+}
+
 pub fn fmt_date(ms: i64) -> String {
     let dt = rnotes_core::alarm::local_from_ms(ms);
     format!(

@@ -483,7 +483,19 @@
     "معاينة نسخة احتياطية": "Backup preview",
     "• 🔐 خزنة": "• 🔐 Vault",
     "## العنوان": "## Title",
-    "## العنوان\n- [ ] مهمة": "## Title\n- [ ] Task"
+    "## العنوان\n- [ ] مهمة": "## Title\n- [ ] Task",
+    "اختر الوقت": "Select time",
+    "اختر التاريخ": "Select date",
+    "موافق": "OK",
+    "الشهر السابق": "Previous month",
+    "الشهر التالي": "Next month",
+    "ص": "AM",
+    "م": "PM",
+    "قيمة Hex": "Hex value",
+    "تدرج اللون": "Hue",
+    "التشبع": "Saturation",
+    "السطوع": "Brightness",
+    "تطبيق": "Apply"
   };
 
 // RustyNotes — UI language engine (Arabic source → English).
@@ -844,11 +856,28 @@ function rnMoveIndicator(container, cls, activeSel) {
   ind.style.opacity = "1";
 }
 
+function rnCenterPickers() {
+  try {
+    document.querySelectorAll(".picker-col").forEach((col) => {
+      const items = Array.from(col.querySelectorAll(".picker-item"));
+      const idx = items.findIndex((x) => x.classList.contains("active"));
+      if (idx < 0) { return; }
+      const sig = String(idx) + ":" + col.clientHeight;
+      if (col.dataset.centerSig === sig) { return; }
+      col.dataset.centerSig = sig;
+      const act = items[idx];
+      const top = act.offsetTop - (col.clientHeight - act.offsetHeight) / 2;
+      col.scrollTop = Math.max(0, top);
+    });
+  } catch (e) {}
+}
+
 function rnPositionIndicators() {
   try {
     document.querySelectorAll(".bottom-nav").forEach((c) => rnMoveIndicator(c, "nav-indicator", ".nav-tab.active"));
     document.querySelectorAll(".scope-tabs").forEach((c) => rnMoveIndicator(c, "scope-indicator", ".scope-pill.active"));
   } catch (e) {}
+  rnCenterPickers();
 }
 let rnIndScheduled = false;
 function rnScheduleIndicators() {
