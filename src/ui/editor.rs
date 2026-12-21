@@ -38,6 +38,8 @@ pub fn EditorOverlay() -> Element {
         return rsx! {};
     };
     let settings = app.settings();
+    let is_en = settings.locale == "en";
+    let text_dir = if is_en { "ltr" } else { "rtl" };
     let system_dark = app.system_dark();
     let code_theme = crate::ui::code_theme(&settings, system_dark);
     let note = ed.note.clone();
@@ -181,14 +183,13 @@ pub fn EditorOverlay() -> Element {
                 }
             }
 
-            div {
-                class: if view == EditorView::Write { "editor-scroll" } else { "editor-scroll preview" },
+            div { class: "editor-scroll",
                 if view == EditorView::Write {
                     input {
                         r#type: "text",
                         class: "editor-title",
                         placeholder: "العنوان",
-                        dir: "auto",
+                        dir: "{text_dir}",
                         value: "{title}",
                         oninput: move |e| state::editor_update(app, |n| n.title = e.value()),
                     }
@@ -196,7 +197,7 @@ pub fn EditorOverlay() -> Element {
                         id: "rn-body",
                         class: "editor-body",
                         placeholder: "اكتب هنا… يدعم Markdown ‎# عنوان، **عريض**، `كود`، - [ ] مهمة",
-                        dir: "auto",
+                        dir: "{text_dir}",
                         wrap: "soft",
                         value: "{body}",
                         rows: "12",
@@ -233,32 +234,36 @@ pub fn EditorOverlay() -> Element {
                     }
                 }
 
-                // Meta chips
-                div { class: "editor-chips",
-                    button { class: "chip chip-btn", onclick: move |_| app.sheet.set(Sheet::Labels),
-                        Icon { name: "label", size: 14 }
-                        "{labels_chip_text}"
+            }
+
+            // Bottom bar: quick note actions merged in, plus the formatting
+            // toolbar (write mode) or the single Edit button (preview mode).
+            div {
+                class: if view == EditorView::Write { "editor-bottom" } else { "editor-bottom preview-only" },
+                div { class: "editor-meta",
+                    button {
+                        class: "meta-btn",
+                        title: "التصنيفات",
+                        onclick: move |_| app.sheet.set(Sheet::Labels),
+                        Icon { name: "label", size: 18 }
+                        span { "{labels_chip_text}" }
                     }
                     if let Some(al) = alarm_chip.clone() {
-                        button { class: "chip chip-accent chip-btn", onclick: move |_| open_alarm_sheet(app),
-                            Icon { name: "bell", size: 14 }
+                        button {
+                            class: "meta-btn accent",
+                            title: "منبه الملاحظة",
+                            onclick: move |_| open_alarm_sheet(app),
+                            Icon { name: "bell", size: 18 }
                             span { "{al}" }
                         }
                     }
-                    button { class: "chip chip-btn", onclick: move |_| app.sheet.set(Sheet::Attachments),
-                        Icon { name: "add_photo", size: 14 }
-                        "إرفاق"
-                    }
-                    for l in labels.iter().take(3) {
-                        span { key: "el-{l}", class: "chip chip-label", Icon { name: "label", size: 11 } span { "{l}" } }
+                    button {
+                        class: "meta-btn",
+                        title: "إرفاق",
+                        onclick: move |_| app.sheet.set(Sheet::Attachments),
+                        Icon { name: "add_photo", size: 18 }
                     }
                 }
-            }
-
-            // Bottom: formatting toolbar (write mode) or the single Edit button
-            // (preview mode — notes open in preview automatically).
-            div {
-                class: if view == EditorView::Write { "editor-bottom" } else { "editor-bottom preview-only" },
                 if view == EditorView::Write {
                     FormatToolbar {}
                 }

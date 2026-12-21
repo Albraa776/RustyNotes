@@ -708,7 +708,10 @@ const RN_PLACEHOLDERS = {
   "أفكار": "Ideas",
   "مهام يومية": "Daily tasks",
   "خطة مشروع": "Project plan",
-  "اقتباس": "Quote"
+  "اقتباس": "Quote",
+  "تأكيد الحذف": "Confirm delete",
+  "تأكيد الإفراغ": "Confirm empty",
+  "تأكيد الحذف نهائياً": "Confirm permanent delete"
 };
 let rnTranslating = false;
 let rnObserver = null;
