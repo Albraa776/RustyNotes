@@ -237,6 +237,11 @@ fn Root() -> Element {
     let lang_attr = if is_en { "en" } else { "ar" };
     let accent_style = ui::accent_style(&settings.accent);
     let app_key = locale.clone();
+    let doc_title = if is_en {
+        "RustyNotes"
+    } else {
+        "ملاحظات"
+    };
     let screen = app.screen();
     let editor_open = app.editor.read().is_some();
     let preview_open = app.preview.read().is_some();
@@ -264,7 +269,7 @@ fn Root() -> Element {
     });
 
     rsx! {
-        document::Title { "RustyNotes" }
+        document::Title { "{doc_title}" }
         document::Meta { name: "theme-color", content: "#0b0f14" }
         document::Meta { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" }
         document::Link { rel: "stylesheet", href: MAIN_CSS }

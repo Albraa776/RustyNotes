@@ -8,7 +8,7 @@ use crate::platform;
 use crate::state::{self, App, Sheet};
 use crate::storage;
 use crate::ui::home::{view_mode_icon, view_mode_label};
-use crate::ui::{ColorPickerModal, Icon, TimeField, Toggle};
+use crate::ui::{ColorPickerModal, Icon, TimeField, Toggle, APP_LOGO};
 
 const ACCENTS: [(&str, &str); 16] = [
     ("#ffb74d", "كهرماني"),
@@ -105,6 +105,14 @@ pub fn SettingsView() -> Element {
     );
     let backup_count_label = format!("{} نسخة احتياطية محلية", backup_files.len());
     let manage_backups_label = format!("إدارة النسخ ({})", backup_files.len());
+    let about_name = format!(
+        "{} v{version}",
+        if is_en {
+            "RustyNotes"
+        } else {
+            "ملاحظات"
+        }
+    );
 
     rsx! {
         div { class: "screen settings-screen",
@@ -438,7 +446,7 @@ pub fn SettingsView() -> Element {
                 // ── About ───────────────────────────────────────────
                 section { class: "set-section about",
                     h3 { class: "set-title", Icon { name: "info", size: 17 } " حول التطبيق" }
-                    p { class: "about-name", "RustyNotes v{version}" }
+                    p { class: "about-name", "{about_name}" }
                     p { class: "muted-note", "تطبيق ملاحظات خاص يعمل دون إنترنت، مكتوب بلغة Rust 100% (Dioxus + redb)، مفتوح المصدر بالكامل تحت رخصة GPL-3.0." }
                     p { class: "muted-note", "يعمل على أندرويد 7.0 (API 24) فأحدث الإصدارات. بدون تتبّع، بدون حسابات، بدون سحابة." }
                     div { class: "set-actions",
@@ -707,8 +715,8 @@ pub fn OnboardingOverlay() -> Element {
         rsx! {
             div { class: "overlay onboarding",
                 div { class: "onboard-card",
-                    div { class: "splash-logo", "R" }
-                    h1 { class: "onboard-title", "مرحباً بك في RustyNotes" }
+                    img { class: "splash-logo-img", src: APP_LOGO.to_string(), alt: "" }
+                    h1 { class: "onboard-title", "مرحباً بك في ملاحظات" }
                     p { class: "onboard-text", "ملاحظاتك كلها على جهازك: محرر غني بحماية للكود، خزنة مشفّرة، منبهات ذكية، ونسخ احتياطي تلقائي — بدون إنترنت وبدون حسابات." }
                     div { class: "onboard-feats",
                         span { class: "chip", Icon { name: "edit", size: 13 } " محرر Markdown" }
@@ -785,7 +793,7 @@ pub fn OnboardingOverlay() -> Element {
                             }
                         }
                     }
-                    p { class: "muted-note center", "النسخ محلية على جهازك. يمكنك تصدير أي نسخة كملف واحد ونقلها لأي هاتف فيه RustyNotes." }
+                    p { class: "muted-note center", "النسخ محلية على جهازك. يمكنك تصدير أي نسخة كملف واحد ونقلها لأي هاتف فيه ملاحظات." }
                     div { class: "onboard-actions",
                         button { class: "btn", onclick: move |_| step.set(0), "رجوع" }
                         button {
@@ -796,7 +804,7 @@ pub fn OnboardingOverlay() -> Element {
                                 cur.backup.last_auto_at = None;
                                 state::save_settings(app, cur);
                                 storage::reschedule_os_alarms();
-                                state::toast(app, "أهلاً بك في RustyNotes 🎉");
+                                state::toast(app, "أهلاً بك في ملاحظات 🎉");
                             },
                             "ابدأ الاستخدام"
                             Icon { name: "sparkle", size: 17 }

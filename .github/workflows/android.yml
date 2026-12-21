@@ -137,6 +137,19 @@ jobs:
       - name: Build Android — x86_64 (emulators; final universal APK assembly)
         run: dx build --platform android --release --target x86_64-linux-android
 
+      - name: Apply custom launcher icon & localized app name
+        run: |
+          set -euo pipefail
+          ANDROID_ROOT="target/dx/rusty-notes/release/android/app"
+          RES="$ANDROID_ROOT/app/src/main/res"
+          test -d "$RES"
+          # Replace the Dioxus template launcher icons with the official RustyNotes icon.
+          find "$RES" -type f -name 'ic_launcher*' -delete
+          rm -rf "$RES/mipmap-anydpi-v26" "$RES/drawable" "$RES/drawable-v24"
+          cp -r android/res/. "$RES/"
+          (cd "$ANDROID_ROOT" && chmod +x ./gradlew && ./gradlew assembleRelease --console=plain)
+          ls -lh "$ANDROID_ROOT/app/build/outputs/apk/release/app-release.apk"
+
       - name: Collect APK
         id: apk
         run: |

@@ -224,7 +224,7 @@ pub fn BackupExportSheet() -> Element {
         SheetShell {
             title: "تصدير نسخة كاملة".to_string(),
             on_close: move |_| app.sheet.set(Sheet::None),
-            p { class: "muted-note", "سجّل «حفظ باسم» ثم اختر مكاناً (الملفات، Google Drive، أي تطبيق…). الملف الناتج مستقل تماماً ويمكن فتحه على أي هاتف فيه RustyNotes." }
+            p { class: "muted-note", "سجّل «حفظ باسم» ثم اختر مكاناً (الملفات، Google Drive، أي تطبيق…). الملف الناتج مستقل تماماً ويمكن فتحه على أي هاتف فيه ملاحظات." }
             div { class: "action-list",
                 button {
                     class: "sheet-row",

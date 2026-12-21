@@ -501,7 +501,12 @@
     "لم يتم اختيار ملف": "No file selected",
     "تعذّر قراءة الملف المحدد": "Could not read the selected file",
     "تعذّر حفظ الملف": "Could not save the file",
-    "ملف": "File"
+    "ملف": "File",
+    "مرحباً بك في ملاحظات": "Welcome to RustyNotes",
+    "أهلاً بك في ملاحظات 🎉": "Welcome to RustyNotes 🎉",
+    "خزنة ملاحظات": "RustyNotes Vault",
+    "النسخ محلية على جهازك. يمكنك تصدير أي نسخة كملف واحد ونقلها لأي هاتف فيه ملاحظات.": "Backups are local on your device. You can export any snapshot as one file and move it to any phone with RustyNotes.",
+    "سجّل «حفظ باسم» ثم اختر مكاناً (الملفات، Google Drive، أي تطبيق…). الملف الناتج مستقل تماماً ويمكن فتحه على أي هاتف فيه ملاحظات.": "Use “Save as” and pick a location (Files, Google Drive, any app…). The resulting file is fully self-contained and opens on any phone with RustyNotes."
   };
 
 // RustyNotes — UI language engine (Arabic source → English).

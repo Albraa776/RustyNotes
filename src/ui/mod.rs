@@ -18,6 +18,9 @@ use rnotes_core::settings::{AppSettings, DarkMode, ThemeId};
 use crate::state::App;
 use crate::storage;
 
+/// Official RustyNotes / ملاحظات app logo.
+pub const APP_LOGO: Asset = asset!("/assets/logo.png");
+
 // ----------------------------------------------------------------------
 // Icons (24x24 outline, single path each)
 // ----------------------------------------------------------------------

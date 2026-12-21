@@ -47,7 +47,7 @@ fn VaultSetup() -> Element {
             div { class: "notes-scroll",
                 div { class: "vault-hero",
                     div { class: "vault-hero-icon", Icon { name: "shield", size: 44 } }
-                    h2 { "خزنة RustyNotes" }
+                    h2 { "خزنة ملاحظات" }
                     p { class: "muted-note", "ملاحظاتك الحسّاسة تُشفَّر على جهازك (Argon2id + XChaCha20-Poly1305) ولا يفتحها إلا رمزك السري." }
                 }
                 div { class: "vault-form",

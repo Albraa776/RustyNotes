@@ -994,7 +994,12 @@ pub fn vault_request_biometric(mut app: App, for_preview: bool) {
         .unwrap()
         .get_or_insert_with(HashMap::new)
         .insert(id, purpose);
-    platform::request_biometric(id, "افتح الخزنة في RustyNotes");
+    let prompt = if app.settings().locale == "en" {
+        "Unlock the vault in RustyNotes"
+    } else {
+        "افتح الخزنة في ملاحظات"
+    };
+    platform::request_biometric(id, prompt);
 }
 
 static BIOMETRIC_REQUESTS: Mutex<Option<HashMap<i64, i64>>> = Mutex::new(None);

@@ -562,6 +562,12 @@ img { max-width: 100%; }
 .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .brand-dot { width: 12px; height: 12px; border-radius: 4px; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); flex: none; }
 .brand-title { font-family: var(--font-head); font-weight: 800; font-size: 1.32em; letter-spacing: 0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-logo { width: 32px; height: 32px; border-radius: 10px; flex: none; object-fit: contain; display: block; filter: drop-shadow(0 3px 6px rgba(247, 119, 35, 0.22)); }
+.brand-wordmark { letter-spacing: 0.1px; }
+.brand-wordmark .bw-r, .brand-wordmark .bw-notes { color: #F77723; }
+.brand-wordmark .bw-usty { color: #111111; }
+.app[data-mode="dark"] .brand-wordmark .bw-usty { color: #f2f4f7; }
+.brand-wordmark.brand-ar { color: #F77723; }
 .topbar-actions { display: flex; align-items: center; gap: 6px; }
 
 .icon-btn {
@@ -1140,6 +1146,7 @@ img { max-width: 100%; }
 
 /* Onboarding logo (kept from the original splash) */
 .splash-logo { width: 86px; height: 86px; margin: 0 auto 6px; border-radius: 26px; display: flex; align-items: center; justify-content: center; font-size: 46px; font-weight: 800; color: #1b1203; background: linear-gradient(135deg, #ffd180 0%, var(--accent) 45%, #ff8a65 100%); box-shadow: 0 14px 30px rgba(255, 138, 101, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.55); }
+.splash-logo-img { width: 118px; height: 118px; margin: 0 auto 2px; object-fit: contain; display: block; filter: drop-shadow(0 16px 28px rgba(247, 119, 35, 0.30)); }
 
 /* RTL tweaks for code & LTR content */
 .code-card { direction: ltr; text-align: left; }

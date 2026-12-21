@@ -8,7 +8,7 @@ use rnotes_core::settings::ViewMode;
 
 use crate::state::{self, App, EditorView, Screen, Sheet};
 use crate::storage;
-use crate::ui::Icon;
+use crate::ui::{Icon, APP_LOGO};
 
 /// Card colors for the picker (order matches Keep).
 pub const COLOR_KEYS: [(&str, &str); 13] = [
@@ -31,6 +31,7 @@ pub const COLOR_KEYS: [(&str, &str); 13] = [
 pub fn HomeView() -> Element {
     let mut app = use_context::<App>();
     let settings = app.settings();
+    let is_en = settings.locale == "en";
     let scope = app.scope();
     let query = app.query();
     let filter = app.filter();
@@ -102,8 +103,16 @@ pub fn HomeView() -> Element {
         div { class: "screen home",
             header { class: "topbar",
                 div { class: "brand",
-                    span { class: "brand-dot" }
-                    span { class: "brand-title", "RustyNotes" }
+                    img { class: "brand-logo", src: APP_LOGO.to_string(), alt: "" }
+                    if is_en {
+                        span { class: "brand-title brand-wordmark",
+                            span { class: "bw-r", "R" }
+                            span { class: "bw-usty", "usty" }
+                            span { class: "bw-notes", "Notes" }
+                        }
+                    } else {
+                        span { class: "brand-title brand-wordmark brand-ar", "ملاحظات" }
+                    }
                 }
                 div { class: "topbar-actions",
                     button {
