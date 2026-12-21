@@ -984,6 +984,7 @@ img { max-width: 100%; }
 .alarm-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .alarm-row.two { align-items: flex-end; }
 .alarm-field { flex: 1; min-width: 130px; display: flex; flex-direction: column; gap: 4px; }
+.alarm-row.two .alarm-field { flex: 1 1 210px; }
 .inline-label { font-size: 0.86em; font-weight: 600; color: var(--text-dim); white-space: nowrap; }
 .sound-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .sound-name { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9em; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
