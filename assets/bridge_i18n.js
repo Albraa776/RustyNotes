@@ -714,32 +714,92 @@ let rnTranslating = false;
 let rnObserver = null;
 let rnScheduled = false;
 
+// Everything translated in place is remembered with its original value so a
+// switch back to Arabic restores the DOM exactly: Dioxus diffs against its own
+// virtual DOM and would otherwise leave static nodes in English forever.
+const rnTextRecs = new Map();
+const rnAttrRecs = new Map();
+
+function rnRememberText(node, translated) {
+  const base = node.nodeValue;
+  if (!node || translated === base) { return; }
+  rnTextRecs.set(node, { base, translated });
+  node.nodeValue = translated;
+}
+
 function rnSetTextInPlace(el, text) {
   const kids = el.childNodes;
   let first = null;
   for (let i = 0; i < kids.length; i++) {
     const k = kids[i];
     if (k.nodeType === Node.TEXT_NODE) {
-      if (!first) { first = k; k.nodeValue = text; }
-      else { k.nodeValue = ""; }
+      if (!first) { first = k; } else { k.nodeValue = ""; }
     }
   }
-  if (!first) { el.textContent = text; }
+  if (first) {
+    rnRememberText(first, text);
+    return;
+  }
+  el.textContent = text;
+  if (el.firstChild && el.firstChild.nodeType === Node.TEXT_NODE) {
+    rnTextRecs.set(el.firstChild, { base: "", translated: text });
+  }
+}
+
+function rnRestoreAll() {
+  rnTextRecs.forEach((rec, node) => {
+    try {
+      if (node.isConnected && node.nodeValue === rec.translated) {
+        node.nodeValue = rec.base;
+      }
+    } catch (e) {}
+  });
+  rnTextRecs.clear();
+  rnAttrRecs.forEach((recs, el) => {
+    try {
+      if (el.isConnected) {
+        for (const a in recs) {
+          if (el.getAttribute(a) === recs[a].translated) {
+            el.setAttribute(a, recs[a].base);
+          }
+        }
+      }
+    } catch (e) {}
+  });
+  rnAttrRecs.clear();
 }
 
 function rnTranslateTree(root) {
   if (window.__rnLang !== "en" || rnTranslating || !root) { return; }
   rnTranslating = true;
   try {
+    if (rnTextRecs.size > 2000) {
+      rnTextRecs.forEach((rec, node) => {
+        try { if (!node.isConnected) { rnTextRecs.delete(node); } } catch (e) {}
+      });
+    }
     // 1) Placeholders, tooltips and aria labels.
     root.querySelectorAll("[placeholder],[title],[aria-label]").forEach((el) => {
       const tag = el.tagName;
       if (el.closest && el.closest(RN_SKIP) && tag !== "TEXTAREA" && tag !== "INPUT") { return; }
       for (const a of RN_ATTRS) {
         const v = el.getAttribute(a);
-        if (v && RN_AR.test(v)) {
-          const t = rnTranslate(v);
-          if (t !== v) { el.setAttribute(a, t); }
+        if (!v) { continue; }
+        let recs = rnAttrRecs.get(el);
+        const rec = recs && recs[a];
+        const base = rec && v === rec.translated ? rec.base : v;
+        if (!RN_AR.test(base)) {
+          if (rec) { el.setAttribute(a, base); delete recs[a]; }
+          continue;
+        }
+        const t = rnTranslate(base);
+        if (t !== base) {
+          if (!recs) { recs = {}; rnAttrRecs.set(el, recs); }
+          recs[a] = { base, translated: t };
+          if (v !== t) { el.setAttribute(a, t); }
+        } else if (rec) {
+          el.setAttribute(a, base);
+          delete recs[a];
         }
       }
     });
@@ -760,16 +820,28 @@ function rnTranslateTree(root) {
     }
     for (const node of pending) {
       const v = node.nodeValue;
-      if (!v || !RN_AR.test(v)) { continue; }
-      const t = rnTranslate(v);
-      if (t !== v) { node.nodeValue = t; }
+      if (!v) { continue; }
+      const rec = rnTextRecs.get(node);
+      const base = rec && v === rec.translated ? rec.base : v;
+      if (!RN_AR.test(base)) {
+        if (rec) { node.nodeValue = base; rnTextRecs.delete(node); }
+        continue;
+      }
+      const t = rnTranslate(base);
+      if (t !== base) {
+        rnTextRecs.set(node, { base, translated: t });
+        if (v !== t) { node.nodeValue = t; }
+      } else if (rec) {
+        node.nodeValue = base;
+        rnTextRecs.delete(node);
+      }
     }
     // 3) Controls rendered inside Markdown (content itself stays untouched).
     root.querySelectorAll(".md .code-copy").forEach((el) => {
-      if (el.textContent === "نسخ") { el.textContent = "Copy"; }
+      if (el.textContent === "نسخ") { rnSetTextInPlace(el, "Copy"); }
     });
     root.querySelectorAll(".md .code-lang").forEach((el) => {
-      if (el.textContent === "نص") { el.textContent = "Text"; }
+      if (el.textContent === "نص") { rnSetTextInPlace(el, "Text"); }
     });
     // 4) Placeholder titles inside content areas (in place).
     root.querySelectorAll(".card-title, .upcoming-title, .tpl-name, .editor-title-view").forEach((el) => {
@@ -804,9 +876,12 @@ window.rnSetLang = function (lang) {
       rnObserver.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "title", "aria-label"] });
     }
     rnScheduleTranslate();
-  } else if (rnObserver) {
-    rnObserver.disconnect();
-    rnObserver = null;
+  } else {
+    if (rnObserver) {
+      rnObserver.disconnect();
+      rnObserver = null;
+    }
+    rnRestoreAll();
   }
   rnPositionIndicators();
 };

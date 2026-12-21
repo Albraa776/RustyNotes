@@ -153,11 +153,14 @@ pub fn parse_hex_color(hex: &str) -> Option<(u8, u8, u8)> {
 /// Build the inline CSS variables for a custom accent color: the accent
 /// itself, a readable ink color on top of it, and a translucent soft tint.
 pub fn accent_style(accent: &Option<String>) -> String {
+    // Always return a non-empty style: an empty string can leave the previous
+    // inline accent variables in the DOM, so resetting to a theme accent would
+    // not repaint until some other accent was picked.
     let Some(hex) = accent else {
-        return String::new();
+        return "--rn-accent: none;".to_string();
     };
     let Some((r, g, b)) = parse_hex_color(hex) else {
-        return String::new();
+        return "--rn-accent: none;".to_string();
     };
     // Relative luminance (sRGB approximations) to pick black or white ink.
     let lum = 0.2126 * (r as f32 / 255.0).powf(2.2)

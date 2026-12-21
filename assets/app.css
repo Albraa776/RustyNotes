@@ -633,6 +633,8 @@ img { max-width: 100%; }
 }
 .vault-banner { margin: 0 16px 6px; }
 .link-btn { color: var(--blue); font-weight: 700; margin-inline-start: auto; font-size: 0.95em; text-decoration: underline; }
+.link-btn.danger-link { color: var(--danger); }
+.trash-banner .link-btn + .link-btn { margin-inline-start: 0; }
 .muted-link { color: var(--muted); margin: 6px auto 0; text-decoration: none; }
 .error-text { color: var(--danger); font-size: 0.86em; margin: 4px 2px; }
 .accent-text { color: var(--accent); }
@@ -798,6 +800,9 @@ img { max-width: 100%; }
 .editor-preview-empty { color: var(--muted); text-align: center; padding: 40px 0; }
 
 .editor-chips { display: flex; flex-wrap: wrap; gap: 7px; padding-bottom: 8px; }
+/* Keep the meta chips (labels / attach / alarm) pinned above the bottom bar
+   in preview mode instead of floating right under the last line of text. */
+.editor-scroll.preview .editor-chips { margin-top: auto; }
 .editor-bottom {
   display: flex; align-items: center; gap: 8px; padding: 8px 12px calc(10px + var(--safe-bottom));
   background: var(--nav-bg); border-top: 1px solid var(--card-border);

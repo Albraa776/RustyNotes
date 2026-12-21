@@ -181,7 +181,8 @@ pub fn EditorOverlay() -> Element {
                 }
             }
 
-            div { class: "editor-scroll",
+            div {
+                class: if view == EditorView::Write { "editor-scroll" } else { "editor-scroll preview" },
                 if view == EditorView::Write {
                     input {
                         r#type: "text",
@@ -1087,6 +1088,9 @@ pub fn EditorMenuSheet() -> Element {
     let id_vault = note.id.clone();
     let id_trash = note.id.clone();
     let id_vault_del = note.id.clone();
+    let id_vault_del_yes = note.id.clone();
+    let confirm_deletes = app.settings().confirm_deletes;
+    let mut confirm_del = use_signal(|| false);
     let md = storage::note_to_markdown(&note, false, "");
     let title = note.display_title();
     let tpl_name = if title.trim().is_empty() {
@@ -1202,15 +1206,37 @@ pub fn EditorMenuSheet() -> Element {
                         }
                     }
                 } else if !is_new {
-                    button {
-                        class: "sheet-row danger",
-                        onclick: move |_| {
-                            state::close_editor(app);
-                            state::delete_vault_note(app, &id_vault_del);
-                            state::toast(app, "حُذفت الملاحظة من الخزنة");
-                        },
-                        Icon { name: "trash", size: 20 }
-                        span { class: "sheet-row-label", "حذف نهائي" }
+                    if confirm_del() {
+                        button {
+                            class: "sheet-row danger",
+                            onclick: move |_| {
+                                state::close_editor(app);
+                                state::delete_vault_note(app, &id_vault_del_yes);
+                                state::toast(app, "حُذفت الملاحظة من الخزنة");
+                            },
+                            Icon { name: "trash", size: 20 }
+                            span { class: "sheet-row-label", "تأكيد الحذف نهائياً" }
+                        }
+                        button {
+                            class: "sheet-row",
+                            onclick: move |_| confirm_del.set(false),
+                            span { class: "sheet-row-label", "إلغاء" }
+                        }
+                    } else {
+                        button {
+                            class: "sheet-row danger",
+                            onclick: move |_| {
+                                if confirm_deletes {
+                                    confirm_del.set(true);
+                                } else {
+                                    state::close_editor(app);
+                                    state::delete_vault_note(app, &id_vault_del);
+                                    state::toast(app, "حُذفت الملاحظة من الخزنة");
+                                }
+                            },
+                            Icon { name: "trash", size: 20 }
+                            span { class: "sheet-row-label", "حذف نهائي" }
+                        }
                     }
                 }
             }

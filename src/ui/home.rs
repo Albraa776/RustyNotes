@@ -98,6 +98,8 @@ pub fn HomeView() -> Element {
 
     let purge_days = settings.purge_days;
     let purge_note = format!("تُحذف الملاحظات في المهملات نهائياً تلقائياً بعد {purge_days} يوماً.");
+    let confirm_deletes = settings.confirm_deletes;
+    let mut trash_confirm = use_signal(|| false);
 
     rsx! {
         div { class: "screen home",
@@ -184,7 +186,33 @@ pub fn HomeView() -> Element {
                 div { class: "trash-banner",
                     Icon { name: "info", size: 16 }
                     span { "{purge_note}" }
-                    button { class: "link-btn", onclick: move |_| state::empty_trash(app), "إفراغ المهملات" }
+                    if trash_confirm() {
+                        button {
+                            class: "link-btn danger-link",
+                            onclick: move |_| {
+                                trash_confirm.set(false);
+                                state::empty_trash(app);
+                            },
+                            "تأكيد الإفراغ"
+                        }
+                        button {
+                            class: "link-btn",
+                            onclick: move |_| trash_confirm.set(false),
+                            "إلغاء"
+                        }
+                    } else {
+                        button {
+                            class: "link-btn",
+                            onclick: move |_| {
+                                if confirm_deletes {
+                                    trash_confirm.set(true);
+                                } else {
+                                    state::empty_trash(app);
+                                }
+                            },
+                            "إفراغ المهملات"
+                        }
+                    }
                 }
             }
 
@@ -438,6 +466,8 @@ pub fn NoteCard(
 ) -> Element {
     let mut app = use_context::<App>();
     let settings = app.settings();
+    let confirm_deletes = settings.confirm_deletes;
+    let mut confirm_del = use_signal(|| false);
     let now = state::now();
 
     let note_id = note.id.clone();
@@ -594,6 +624,7 @@ pub fn NoteCard(
     let id_for_more = note.id.clone();
     let id_for_restore = note.id.clone();
     let id_for_restore2 = note.id.clone();
+    let id_for_delete_yes = note.id.clone();
     let id_for_archive = note.id.clone();
     let pin_class = if pinned {
         "pin-mark"
@@ -743,14 +774,38 @@ pub fn NoteCard(
                         Icon { name: "restore", size: 16 }
                         "استعادة"
                     }
-                    button {
-                        class: "quick-btn danger",
-                        onclick: move |e| {
-                            e.stop_propagation();
-                            state::delete_note_forever(app, &id_for_restore2);
-                        },
-                        Icon { name: "trash", size: 16 }
-                        "حذف نهائي"
+                    if confirm_del() {
+                        button {
+                            class: "quick-btn danger",
+                            onclick: move |e| {
+                                e.stop_propagation();
+                                state::delete_note_forever(app, &id_for_delete_yes);
+                            },
+                            Icon { name: "trash", size: 16 }
+                            "تأكيد الحذف"
+                        }
+                        button {
+                            class: "quick-btn",
+                            onclick: move |e| {
+                                e.stop_propagation();
+                                confirm_del.set(false);
+                            },
+                            "إلغاء"
+                        }
+                    } else {
+                        button {
+                            class: "quick-btn danger",
+                            onclick: move |e| {
+                                e.stop_propagation();
+                                if confirm_deletes {
+                                    confirm_del.set(true);
+                                } else {
+                                    state::delete_note_forever(app, &id_for_restore2);
+                                }
+                            },
+                            Icon { name: "trash", size: 16 }
+                            "حذف نهائي"
+                        }
                     }
                 }
             }
