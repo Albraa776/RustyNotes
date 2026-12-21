@@ -1,6 +1,8 @@
 <div align="center">
 
-# 📝 RustyNotes
+<img src="android/icon-source.png" width="112" alt="RustyNotes icon">
+
+# RustyNotes · ملاحظات
 
 **ملاحظاتك… بخصوصية تامة — تطبيق ملاحظات أندرويد مفتوح المصدر مكتوب بـ Rust 100%**
 
