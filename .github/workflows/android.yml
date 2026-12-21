@@ -104,6 +104,30 @@ jobs:
           sudo install -m 755 /tmp/dx /usr/local/bin/dx
           dx --version
 
+      - name: Configure release signing (stable key from GitHub Secrets)
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_KEYSTORE_B64:-}" ]; then
+            echo "::warning::No signing secrets configured — building a debug-signed APK"
+            exit 0
+          fi
+          mkdir -p android-signing
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > android-signing/release.jks
+          {
+            echo ""
+            echo "[bundle.android]"
+            echo 'jks_file = "android-signing/release.jks"'
+            echo "jks_password = \"${ANDROID_KEYSTORE_PASSWORD}\""
+            echo "key_alias = \"${ANDROID_KEY_ALIAS}\""
+            echo "key_password = \"${ANDROID_KEY_PASSWORD}\""
+          } >> Dioxus.toml
+          echo "Release signing configured (R8 release build)."
+
       - name: "Build Android — arm64-v8a (real phones)"
         run: dx build --platform android --release --target aarch64-linux-android
 
@@ -118,11 +142,20 @@ jobs:
         run: |
           set -euo pipefail
           find target/dx -type f -name "*.apk" -print
-          APK=$(find target/dx -type f -name "*.apk" | head -n 1)
+          APK=$(find target/dx -type f -name "app-release.apk" | head -n 1)
+          if [ -z "$APK" ]; then
+            APK=$(find target/dx -type f -name "*.apk" | head -n 1)
+          fi
+          echo "Using APK: $APK"
           test -n "$APK"
           mkdir -p dist
           cp "$APK" dist/RustyNotes.apk
           ls -lh dist
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$APKSIGNER" ]; then
+            echo "== APK signature:"
+            "$APKSIGNER" verify --print-certs dist/RustyNotes.apk | head -n 4
+          fi
           echo "== native libraries in APK:"
           unzip -l dist/RustyNotes.apk | grep -E "lib/" || true
           for abi in arm64-v8a x86_64; do
