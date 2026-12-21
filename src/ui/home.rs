@@ -96,6 +96,7 @@ pub fn HomeView() -> Element {
     };
 
     let purge_days = settings.purge_days;
+    let purge_note = format!("تُحذف الملاحظات في المهملات نهائياً تلقائياً بعد {purge_days} يوماً.");
 
     rsx! {
         div { class: "screen home",
@@ -173,7 +174,7 @@ pub fn HomeView() -> Element {
             if scope == NoteScope::Trash && !list.is_empty() {
                 div { class: "trash-banner",
                     Icon { name: "info", size: 16 }
-                    span { "تُحذف الملاحظات في المهملات نهائياً تلقائياً بعد {purge_days} يوماً." }
+                    span { "{purge_note}" }
                     button { class: "link-btn", onclick: move |_| state::empty_trash(app), "إفراغ المهملات" }
                 }
             }
@@ -572,6 +573,7 @@ pub fn NoteCard(
     let tasks: Vec<rnotes_core::model::ChecklistItem> =
         items.iter().take(task_limit).cloned().collect();
     let more_tasks = items.len().saturating_sub(task_limit);
+    let more_tasks_label = format!("+{more_tasks} عناصر أخرى");
 
     let show_body = mode != ViewMode::Compact;
     let show_media = mode != ViewMode::Compact && mode != ViewMode::Notebook;
@@ -665,7 +667,7 @@ pub fn NoteCard(
                                 }
                             }
                             if more_tasks > 0 {
-                                span { class: "more-count", "+{more_tasks} عناصر أخرى" }
+                                span { class: "more-count", "{more_tasks_label}" }
                             }
                         }
                     } else if !excerpt.trim().is_empty() {
@@ -813,7 +815,7 @@ fn UpcomingRow(
             div { class: "upcoming-info",
                 span { class: "upcoming-title", "{title}" }
                 if !label.is_empty() {
-                    span { class: "upcoming-sub", "{label}" }
+                    span { class: "upcoming-sub upcoming-label", "{label}" }
                 }
                 span { class: "upcoming-sub", "{sub}" }
             }
@@ -836,6 +838,7 @@ pub fn UpcomingView() -> Element {
     let backup_countdown = next_backup
         .map(|nb| state::fmt_countdown(nb, now))
         .unwrap_or_default();
+    let backup_when_label = format!("{backup_time} • {backup_countdown}");
 
     let mut rows: Vec<(String, String, i64, bool, String, String, String)> = Vec::new();
     for u in &upcoming {
@@ -883,7 +886,7 @@ pub fn UpcomingView() -> Element {
                             Icon { name: "save", size: 18 }
                             div { class: "upcoming-when",
                                 strong { "النسخة الاحتياطية التلقائية" }
-                                span { "{backup_time} • {backup_countdown}" }
+                                span { "{backup_when_label}" }
                             }
                         }
                         span { class: "chip chip-accent", "{backup_countdown}" }

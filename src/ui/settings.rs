@@ -84,6 +84,17 @@ pub fn SettingsView() -> Element {
     } else {
         s.backup.retention_yearly.to_string()
     };
+    // Build composed sentences as single strings so the whole sentence is one
+    // DOM text node (keeps live language switching reliable).
+    let backup_help = format!(
+        "يعمل المنبّه في الخلفية دون أي إشعار أو صوت، ويعوّض أي نسخة فائتة عند فتح التطبيق. الاحتفاظ: يومي {} • أسبوعي {} • شهري {} • سنوي {}.",
+        s.backup.retention_daily,
+        s.backup.retention_weekly,
+        s.backup.retention_monthly,
+        yearly_retention_label
+    );
+    let backup_count_label = format!("{} نسخة احتياطية محلية", backup_files.len());
+    let manage_backups_label = format!("إدارة النسخ ({})", backup_files.len());
 
     rsx! {
         div { class: "screen settings-screen",
@@ -327,7 +338,7 @@ pub fn SettingsView() -> Element {
                                 }
                             }
                         }
-                        p { class: "muted-note", "يعمل المنبّه في الخلفية دون أي إشعار أو صوت، ويعوّض أي نسخة فائتة عند فتح التطبيق. الاحتفاظ: يومي {s.backup.retention_daily} • أسبوعي {s.backup.retention_weekly} • شهري {s.backup.retention_monthly} • سنوي {yearly_retention_label}." }
+                        p { class: "muted-note", "{backup_help}" }
                         if is_backup_due(&s.backup, state::now()) {
                             button {
                                 class: "btn btn-small",
@@ -380,7 +391,7 @@ pub fn SettingsView() -> Element {
                         div { class: "stat-box", strong { "{stats.total_words}" } span { "كلمة" } }
                         div { class: "stat-box", strong { "{stats.notes_with_media}" } span { "بها وسائط" } }
                         div { class: "stat-box", strong { "{stats.active_alarms}" } span { "منبه نشط" } }
-                        div { class: "stat-box wide", strong { "{storage::human_size(total_backup_size)}" } span { "{backup_files.len()} نسخة احتياطية محلية" } }
+                        div { class: "stat-box wide", strong { "{storage::human_size(total_backup_size)}" } span { "{backup_count_label}" } }
                     }
                     div { class: "set-actions",
                         button {
@@ -408,7 +419,7 @@ pub fn SettingsView() -> Element {
                             class: "btn btn-small",
                             onclick: move |_| app.screen.set(state::Screen::Backups),
                             Icon { name: "save", size: 15 }
-                            "إدارة النسخ ({backup_files.len()})"
+                            "{manage_backups_label}"
                         }
                     }
                 }

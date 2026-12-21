@@ -82,10 +82,11 @@ pub fn builtin_templates() -> Vec<Template> {
         .collect()
 }
 
-/// Replace `{{التاريخ}}` placeholders in a template title/body with a
-/// human-friendly date string (passed in by the UI layer).
+/// Replace `{{التاريخ}}` / `{{date}}` placeholders in a template title/body
+/// with a human-friendly date string (passed in by the UI layer).
 pub fn apply_placeholders(text: &str, date_label: &str) -> String {
     text.replace("{{التاريخ}}", date_label)
+        .replace("{{date}}", date_label)
 }
 
 #[cfg(test)]
@@ -110,6 +111,10 @@ mod tests {
         assert_eq!(
             apply_placeholders("يوميات — {{التاريخ}}", "2026-12-21"),
             "يوميات — 2026-12-21"
+        );
+        assert_eq!(
+            apply_placeholders("Diary — {{date}}", "2026-12-21"),
+            "Diary — 2026-12-21"
         );
     }
 }

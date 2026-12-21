@@ -36,6 +36,8 @@ fn VaultSetup() -> Element {
     let valid_len = pin_len >= MIN_PIN_DIGITS;
     let matches = !pin().is_empty() && pin() == pin2();
     let ready = valid_len && matches;
+    let pin_label = format!("رمز الخزنة (أرقام فقط، {MIN_PIN_DIGITS} على الأقل)");
+    let pin_len_label = format!("{pin_len} رقماً");
 
     rsx! {
         div { class: "screen vault-screen",
@@ -49,7 +51,7 @@ fn VaultSetup() -> Element {
                     p { class: "muted-note", "ملاحظاتك الحسّاسة تُشفَّر على جهازك (Argon2id + XChaCha20-Poly1305) ولا يفتحها إلا رمزك السري." }
                 }
                 div { class: "vault-form",
-                    label { class: "field-label", "رمز الخزنة (أرقام فقط، {MIN_PIN_DIGITS} على الأقل)" }
+                    label { class: "field-label", "{pin_label}" }
                     input {
                         r#type: "password",
                         class: "text-input pin-input",
@@ -63,7 +65,7 @@ fn VaultSetup() -> Element {
                         span { class: if valid_len { "meter-seg on" } else { "meter-seg" } }
                         span { class: if pin_len >= 11 { "meter-seg on" } else { "meter-seg" } }
                         span { class: if pin_len >= 13 { "meter-seg on" } else { "meter-seg" } }
-                        span { class: "pin-len", "{pin_len} رقماً" }
+                        span { class: "pin-len", "{pin_len_label}" }
                     }
                     label { class: "field-label", "تأكيد الرمز" }
                     input {

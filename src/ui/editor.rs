@@ -182,16 +182,15 @@ pub fn EditorOverlay() -> Element {
             }
 
             div { class: "editor-scroll",
-                input {
-                    r#type: "text",
-                    class: "editor-title",
-                    placeholder: "العنوان",
-                    dir: "auto",
-                    value: "{title}",
-                    oninput: move |e| state::editor_update(app, |n| n.title = e.value()),
-                }
-
                 if view == EditorView::Write {
+                    input {
+                        r#type: "text",
+                        class: "editor-title",
+                        placeholder: "العنوان",
+                        dir: "auto",
+                        value: "{title}",
+                        oninput: move |e| state::editor_update(app, |n| n.title = e.value()),
+                    }
                     textarea {
                         id: "rn-body",
                         class: "editor-body",
@@ -199,12 +198,18 @@ pub fn EditorOverlay() -> Element {
                         dir: "auto",
                         wrap: "soft",
                         value: "{body}",
+                        rows: "12",
                         spellcheck: "false",
                         autocapitalize: "off",
                         autocomplete: "off",
                         oninput: move |e| state::editor_update(app, |n| n.body = e.value()),
                     }
                 } else {
+                    if title.trim().is_empty() {
+                        div { class: "editor-title-view empty", "ملاحظة بدون عنوان" }
+                    } else {
+                        div { class: "editor-title-view", "{title}" }
+                    }
                     if preview_html.trim().is_empty() || body.trim().is_empty() {
                         p { class: "editor-preview-empty", "لا يوجد محتوى للمعاينة بعد." }
                     } else {
@@ -249,8 +254,10 @@ pub fn EditorOverlay() -> Element {
                 }
             }
 
-            // Bottom: formatting toolbar (write mode) or mode switch
-            div { class: "editor-bottom",
+            // Bottom: formatting toolbar (write mode) or the single Edit button
+            // (preview mode — notes open in preview automatically).
+            div {
+                class: if view == EditorView::Write { "editor-bottom" } else { "editor-bottom preview-only" },
                 if view == EditorView::Write {
                     FormatToolbar {}
                 }
@@ -496,6 +503,7 @@ pub fn AlarmSheet() -> Element {
     let ring = draft.ring_until_stopped;
     let realert_on = draft.realert_every_minutes.is_some();
     let realert_min = draft.realert_every_minutes.unwrap_or(10);
+    let realert_label = format!("إعادة التنبيه كل {realert_min} دقيقة حتى التأكيد");
     let pre_alert = draft.pre_alert_minutes;
     let pre_alert_val = pre_alert
         .map(|x| x.to_string())
@@ -756,7 +764,7 @@ pub fn AlarmSheet() -> Element {
                     Toggle { checked: ring, onchange: move |on: bool| update_draft(app, move |d| d.ring_until_stopped = on) }
                 }
                 div { class: "option-row",
-                    span { class: "option-label", "إعادة التنبيه كل {realert_min} دقيقة حتى التأكيد" }
+                    span { class: "option-label", "{realert_label}" }
                     Toggle {
                         checked: realert_on,
                         onchange: move |on: bool| update_draft(app, move |d| d.realert_every_minutes = if on { Some(10) } else { None }),

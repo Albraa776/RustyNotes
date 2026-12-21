@@ -22,6 +22,11 @@ pub fn BackupsView() -> Element {
     let total_size: u64 = files.iter().map(|f| f.size).sum();
     let freq = storage::frequency_label_ar(settings.backup.frequency);
     let enabled = settings.backup.enabled;
+    let auto_label = if enabled {
+        format!("النسخ التلقائي: {freq}")
+    } else {
+        "النسخ التلقائي متوقف".to_string()
+    };
     let last_auto = settings
         .backup
         .last_auto_at
@@ -63,7 +68,7 @@ pub fn BackupsView() -> Element {
                 div { class: "backup-card",
                     div { class: "backup-card-head",
                         span { class: if enabled { "status-dot on" } else { "status-dot" } }
-                        strong { if enabled { "النسخ التلقائي: {freq}" } else { "النسخ التلقائي متوقف" } }
+                        strong { "{auto_label}" }
                         button { class: "link-btn", onclick: move |_| app.screen.set(state::Screen::Settings), "تعديل الجدول" }
                     }
                     div { class: "backup-stats",
@@ -156,6 +161,10 @@ fn BackupRow(
     let kind_ar = kind.name_ar();
     let kind_cls = format!("kind-badge kind-{}", kind.key());
     let size_label = storage::human_size(size);
+    let notes_label = format!("{notes} ملاحظة");
+    let archived_label = format!(" • {archived} مؤرشف");
+    let trashed_label = format!(" • {trashed} مهملات");
+    let media_label = format!(" • {media} وسائط");
     let fname_open = file_name.clone();
     let fname_del = file_name.clone();
     let valid = header.is_some();
@@ -175,10 +184,10 @@ fn BackupRow(
                     span { class: "backup-size", "{size_label}" }
                 }
                 div { class: "backup-row-meta",
-                    span { "{notes} ملاحظة" }
-                    if archived > 0 { span { " • {archived} مؤرشف" } }
-                    if trashed > 0 { span { " • {trashed} مهملات" } }
-                    if media > 0 { span { " • {media} وسائط" } }
+                    span { "{notes_label}" }
+                    if archived > 0 { span { "{archived_label}" } }
+                    if trashed > 0 { span { "{trashed_label}" } }
+                    if media > 0 { span { "{media_label}" } }
                     if vault { span { " • 🔐 خزنة" } }
                 }
             }
@@ -287,6 +296,7 @@ pub fn PreviewOverlay() -> Element {
     let count_label = format!("{} ملاحظة", payload.notes.len());
     let when = state::fmt_dt(header.created_at);
     let kind_ar = header.kind.name_ar();
+    let preview_eyebrow = format!("معاينة نسخة احتياطية • {kind_ar}");
     let vault_present = payload.vault.is_some();
     let vault_unlocked = p.vault.is_some();
     let vault_notes: Vec<Note> = p
@@ -322,7 +332,7 @@ pub fn PreviewOverlay() -> Element {
         div { class: "overlay preview-overlay",
             header { class: "preview-banner",
                 div { class: "preview-banner-info",
-                    span { class: "preview-eyebrow", "معاينة نسخة احتياطية • {kind_ar}" }
+                    span { class: "preview-eyebrow", "{preview_eyebrow}" }
                     strong { class: "preview-title", "{when}" }
                     span { class: "preview-sub", "{source_name} • {count_label} • {storage::human_size(p.decoded.header.payload_compressed_len + 0)}" }
                 }
@@ -429,11 +439,12 @@ fn VaultPreviewSection(notes: Vec<Note>) -> Element {
         cols[i % 2].push(n.clone());
     }
     let _ = settings;
+    let vault_count_label = format!("خزنة النسخة (مفكوكة الرمز) — {} ملاحظة", notes.len());
     rsx! {
         div { class: "preview-vault-section",
             div { class: "preview-vault-head",
                 Icon { name: "shield", size: 16 }
-                span { "خزنة النسخة (مفكوكة الرمز) — {notes.len()} ملاحظة" }
+                span { "{vault_count_label}" }
             }
             div { class: "grid masonry preview-grid",
                 for (ci, col) in cols.iter().enumerate() {
