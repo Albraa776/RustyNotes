@@ -834,16 +834,16 @@ function rnMoveIndicator(container, cls, activeSel) {
   const active = container.querySelector(activeSel);
   if (!active) { return; }
   const ind = rnEnsureIndicator(container, cls);
-  const cr = container.getBoundingClientRect();
-  const ar = active.getBoundingClientRect();
-  if (ar.width === 0) { return; }
-  const x = ar.left - cr.left - (container.clientLeft || 0);
-  const y = ar.top - cr.top - (container.clientTop || 0);
+  const x = active.offsetLeft;
+  const y = active.offsetTop;
+  const w = active.offsetWidth;
+  const h = active.offsetHeight;
+  if (w === 0) { return; }
   if (!ind.dataset.placed) {
     ind.style.transition = "none";
     ind.style.transform = "translate(" + x + "px," + y + "px)";
-    ind.style.width = ar.width + "px";
-    ind.style.height = ar.height + "px";
+    ind.style.width = w + "px";
+    ind.style.height = h + "px";
     ind.style.opacity = "1";
     void ind.offsetWidth;
     ind.style.transition = "";
@@ -851,8 +851,8 @@ function rnMoveIndicator(container, cls, activeSel) {
     return;
   }
   ind.style.transform = "translate(" + x + "px," + y + "px)";
-  ind.style.width = ar.width + "px";
-  ind.style.height = ar.height + "px";
+  ind.style.width = w + "px";
+  ind.style.height = h + "px";
   ind.style.opacity = "1";
 }
 
@@ -866,7 +866,9 @@ function rnCenterPickers() {
       if (col.dataset.centerSig === sig) { return; }
       col.dataset.centerSig = sig;
       const act = items[idx];
-      const top = act.offsetTop - (col.clientHeight - act.offsetHeight) / 2;
+      const cr = col.getBoundingClientRect();
+      const ar = act.getBoundingClientRect();
+      const top = col.scrollTop + (ar.top - cr.top) - (col.clientHeight - ar.height) / 2;
       col.scrollTop = Math.max(0, top);
     });
   } catch (e) {}
