@@ -643,57 +643,57 @@ const BRIDGE_JS: &str = r#"
     "يومياً 8 ص": "Daily 8 AM"
   };
   const RN_RULES = [
-    [/^(\\d{1,2}:\\d{2})\\s*م$/, "$1 PM"],
-    [/^(\\d{1,2}:\\d{2})\\s*ص$/, "$1 AM"],
-    [/^اليوم (\\d{1,2}:\\d{2} (?:AM|PM))$/, "Today $1"],
-    [/^غداً (\\d{1,2}:\\d{2} (?:AM|PM))$/, "Tomorrow $1"],
-    [/^(\\d{1,2}) (\\S+) (\\d{4})، (\\d{1,2}:\\d{2} (?:AM|PM))$/, "$1 $2 $3, $4"],
-    [/^قبل (\\d+) دقيقة$/, "$1 min ago"],
-    [/^قبل (\\d+) ساعة$/, "$1 h ago"],
-    [/^قبل (\\d+) أيام$/, "$1 days ago"],
-    [/^بعد (\\d+) دقيقة$/, "in $1 min"],
-    [/^بعد (\\d+) ساعة و(\\d+) دقيقة$/, "in $1 h $2 min"],
-    [/^بعد (\\d+) ساعة$/, "in $1 h"],
-    [/^بعد (\\d+) يوم$/, "in $1 days"],
-    [/^بعد (\\d+) شهر$/, "in $1 months"],
-    [/^بعد (\\d+) سنة$/, "in $1 years"],
-    [/^\\+(\\d+) عناصر أخرى$/, "+$1 more items"],
-    [/^(\\d+) ملاحظة$/, "$1 notes"],
-    [/^(\\d+) تصنيفات$/, "$1 labels"],
-    [/^(\\d+) نسخة احتياطية محلية$/, "$1 local backups"],
-    [/^إدارة النسخ \\((.+)\\)$/, "Manage backups ($1)"],
-    [/^تم إنشاء نسخة يدوية \\((.+)\\)$/, "Manual backup created ($1)"],
-    [/^تم استيراد (\\d+) ملاحظة \\((\\d+) وسائط\\) من Google Keep$/, "Imported $1 notes ($2 media) from Google Keep"],
-    [/^تم استيراد (\\d+) ملاحظة$/, "Imported $1 notes"],
+    [/^(\d{1,2}:\d{2})\s*م$/, "$1 PM"],
+    [/^(\d{1,2}:\d{2})\s*ص$/, "$1 AM"],
+    [/^اليوم (\d{1,2}:\d{2} (?:AM|PM))$/, "Today $1"],
+    [/^غداً (\d{1,2}:\d{2} (?:AM|PM))$/, "Tomorrow $1"],
+    [/^(\d{1,2}) (\S+) (\d{4})، (\d{1,2}:\d{2} (?:AM|PM))$/, "$1 $2 $3, $4"],
+    [/^قبل (\d+) دقيقة$/, "$1 min ago"],
+    [/^قبل (\d+) ساعة$/, "$1 h ago"],
+    [/^قبل (\d+) أيام$/, "$1 days ago"],
+    [/^بعد (\d+) دقيقة$/, "in $1 min"],
+    [/^بعد (\d+) ساعة و(\d+) دقيقة$/, "in $1 h $2 min"],
+    [/^بعد (\d+) ساعة$/, "in $1 h"],
+    [/^بعد (\d+) يوم$/, "in $1 days"],
+    [/^بعد (\d+) شهر$/, "in $1 months"],
+    [/^بعد (\d+) سنة$/, "in $1 years"],
+    [/^\+(\d+) عناصر أخرى$/, "+$1 more items"],
+    [/^(\d+) ملاحظة$/, "$1 notes"],
+    [/^(\d+) تصنيفات$/, "$1 labels"],
+    [/^(\d+) نسخة احتياطية محلية$/, "$1 local backups"],
+    [/^إدارة النسخ \((.+)\)$/, "Manage backups ($1)"],
+    [/^تم إنشاء نسخة يدوية \((.+)\)$/, "Manual backup created ($1)"],
+    [/^تم استيراد (\d+) ملاحظة \((\d+) وسائط\) من Google Keep$/, "Imported $1 notes ($2 media) from Google Keep"],
+    [/^تم استيراد (\d+) ملاحظة$/, "Imported $1 notes"],
     [/^النسخ التلقائي: يومي$/, "Auto backup: Daily"],
     [/^النسخ التلقائي: أسبوعي$/, "Auto backup: Weekly"],
     [/^النسخ التلقائي: شهري$/, "Auto backup: Monthly"],
     [/^النسخ التلقائي: سنوي$/, "Auto backup: Yearly"],
     [/^النسخ التلقائي: إيقاف$/, "Auto backup: Off"],
-    [/^(\\d+) رقماً$/, "$1 digits"],
-    [/^رمز خاطئ — انتظر (\\d+) ثانية$/, "Wrong PIN — wait $1 seconds"],
-    [/^محاولات كثيرة خاطئة — انتظر (\\d+) ثانية$/, "Too many attempts — wait $1 seconds"],
-    [/^أول تنبيه: (.+) \\((.+)\\)$/, "First alert: $1 ($2)"],
-    [/^إعادة التنبيه كل (\\d+) دقيقة حتى التأكيد$/, "Re-alert every $1 minutes until acknowledged"],
-    [/^كل (\\d+) دقيقة$/, "Every $1 minutes"],
-    [/^كل (\\d+) ساعة$/, "Every $1 hours"],
-    [/^كل (\\d+) يوم$/, "Every $1 days"],
-    [/^كل (\\d+) أسبوع$/, "Every $1 weeks"],
-    [/^كل (\\d+) شهر$/, "Every $1 months"],
-    [/^كل (\\d+) سنة$/, "Every $1 years"],
-    [/^يوم (\\d+) من كل شهر$/, "Day $1 of each month"],
-    [/^سنوياً في (\\d+)\\/(\\d+)$/, "Yearly on $2/$1"],
+    [/^(\d+) رقماً$/, "$1 digits"],
+    [/^رمز خاطئ — انتظر (\d+) ثانية$/, "Wrong PIN — wait $1 seconds"],
+    [/^محاولات كثيرة خاطئة — انتظر (\d+) ثانية$/, "Too many attempts — wait $1 seconds"],
+    [/^أول تنبيه: (.+) \((.+)\)$/, "First alert: $1 ($2)"],
+    [/^إعادة التنبيه كل (\d+) دقيقة حتى التأكيد$/, "Re-alert every $1 minutes until acknowledged"],
+    [/^كل (\d+) دقيقة$/, "Every $1 minutes"],
+    [/^كل (\d+) ساعة$/, "Every $1 hours"],
+    [/^كل (\d+) يوم$/, "Every $1 days"],
+    [/^كل (\d+) أسبوع$/, "Every $1 weeks"],
+    [/^كل (\d+) شهر$/, "Every $1 months"],
+    [/^كل (\d+) سنة$/, "Every $1 years"],
+    [/^يوم (\d+) من كل شهر$/, "Day $1 of each month"],
+    [/^سنوياً في (\d+)\/(\d+)$/, "Yearly on $2/$1"],
     [/^كل يوم (?:ال)?(اثنين|ثلاثاء|أربعاء|خميس|جمعة|سبت|أحد)(?:، (?:ال)?(اثنين|ثلاثاء|أربعاء|خميس|جمعة|سبت|أحد))?.*$/, "Weekly on selected days"],
-    [/^تُحذف الملاحظات في المهملات نهائياً تلقائياً بعد (\\d+) يوماً\\.$/, "Trashed notes are permanently deleted automatically after $1 days."],
+    [/^تُحذف الملاحظات في المهملات نهائياً تلقائياً بعد (\d+) يوماً\.$/, "Trashed notes are permanently deleted automatically after $1 days."],
     [/^الترتيب: (.+)$/, "Sort: $1"],
-    [/^(\\(\\d+\\) )?.*$/i, null]
+    [/^(\(\d+\) )?.*$/i, null]
   ];
   RN_RULES.pop();
   const RN_MONTHS = { "يناير": "January", "فبراير": "February", "مارس": "March", "أبريل": "April", "مايو": "May", "يونيو": "June", "يوليو": "July", "أغسطس": "August", "سبتمبر": "September", "أكتوبر": "October", "نوفمبر": "November", "ديسمبر": "December" };
 
   function rnTranslate(raw) {
     if (!raw || !RN_AR.test(raw)) { return raw; }
-    const m = raw.match(/^(\\s*)([\\s\\S]*?)(\\s*)$/);
+    const m = raw.match(/^(\s*)([\s\S]*?)(\s*)$/);
     const lead = m[1], core = m[2], trail = m[3];
     let out = RN_DICT[core];
     if (out === undefined) {
@@ -705,7 +705,7 @@ const BRIDGE_JS: &str = r#"
         if (out.indexOf(k) !== -1) { out = out.split(k).join(RN_MONTHS[k]); }
       }
       // General trailing time conversion for compound strings.
-      out = out.replace(/(\\d{1,2}:\\d{2})\\s*م(?![\\u0600-\\u06FF])/g, "$1 PM").replace(/(\\d{1,2}:\\d{2})\\s*ص(?![\\u0600-\\u06FF])/g, "$1 AM");
+      out = out.replace(/(\d{1,2}:\d{2})\s*م(?![\u0600-\u06FF])/g, "$1 PM").replace(/(\d{1,2}:\d{2})\s*ص(?![\u0600-\u06FF])/g, "$1 AM");
     }
     return lead + out + trail;
   }
