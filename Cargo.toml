@@ -13,7 +13,15 @@ path = "src/main.rs"
 
 [workspace]
 members = ["crates/rnotes-core"]
+exclude = ["vendor/tao"]
 resolver = "2"
+
+# Vendored tao 0.34.8 with a backported Android < 11 fix: the upstream crate
+# unconditionally calls WindowManager.getCurrentWindowMetrics() (API 30+),
+# which crashes on Android 7-10. Dioxus 0.7 pins tao to 0.34.x, so we patch it
+# locally (same approach as tao 0.38's SDK_INT check).
+[patch.crates-io]
+tao = { path = "vendor/tao" }
 
 [workspace.package]
 version = "0.1.0"
