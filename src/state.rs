@@ -1813,6 +1813,10 @@ pub fn back_navigation(mut app: App) {
 /// Persist a new UI language (`ar` or `en`).
 pub fn set_locale(app: App, locale: &str) {
     let mut s = app.settings();
-    s.locale = if locale == "en" { "en".to_string() } else { "ar".to_string() };
+    s.locale = if locale == "en" {
+        "en".to_string()
+    } else {
+        "ar".to_string()
+    };
     save_settings(app, s);
 }

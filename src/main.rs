@@ -640,8 +640,7 @@ const BRIDGE_JS: &str = r#"
     "يوم من الشهر": "Day of month",
     "يومي": "Daily",
     "يومياً": "Daily",
-    "يومياً 8 ص": "Daily 8 AM",
-    "## العنوان\\n- [ ] مهمة": "## Title\\n- [ ] Task"
+    "يومياً 8 ص": "Daily 8 AM"
   };
   const RN_RULES = [
     [/^(\\d{1,2}:\\d{2})\\s*م$/, "$1 PM"],
