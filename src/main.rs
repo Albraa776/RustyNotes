@@ -789,6 +789,19 @@ const BRIDGE_JS: &str = r#"
     rnPositionIndicators();
   };
 
+  // Pick up the current language as soon as the app root exists (covers the
+  // case where the language was already English at startup).
+  let rnInitTries = 0;
+  const rnInitLang = () => {
+    const el = document.querySelector('.app');
+    if (el) {
+      window.rnSetLang(el.getAttribute('data-lang') || 'ar');
+    } else if (rnInitTries++ < 60) {
+      setTimeout(rnInitLang, 100);
+    }
+  };
+  rnInitLang();
+
   // ════════════════════════════════════════════════════════════════════
   // Sliding active indicators for the bottom navigation and scope pills.
   // ════════════════════════════════════════════════════════════════════
@@ -933,9 +946,10 @@ fn Root() -> Element {
     use_effect(move || {
         let loc = app.settings.read().locale.clone();
         let js_loc = if loc == "en" { "en" } else { "ar" };
-        let _ = document::eval(&format!(
-            "window.rnSetLang && window.rnSetLang('{js_loc}');"
-        ));
+        let js = format!("window.rnSetLang ? window.rnSetLang('{js_loc}') : null;");
+        spawn(async move {
+            let _ = document::eval(&js).await;
+        });
     });
 
     rsx! {

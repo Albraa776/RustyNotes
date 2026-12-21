@@ -377,7 +377,9 @@ fn FmtBtn(icon: &'static str, label: String, action: String, arg: String) -> Ele
                         json_str(after)
                     )
                 };
-                let _ = document::eval(&js);
+                spawn(async move {
+                    let _ = document::eval(&js).await;
+                });
             },
             Icon { name: icon, size: 18 }
         }
