@@ -840,9 +840,10 @@ class RingService : Service() {
             return START_NOT_STICKY
         }
         val alarmId = intent?.getStringExtra("alarm_id") ?: ""
-        val title = intent?.getStringExtra("title") ?: "منبّه ملاحظة"
+        val en = intent?.getStringExtra("ui_lang") == "en"
+        val title = intent?.getStringExtra("title") ?: if (en) "Note alarm" else "منبّه ملاحظة"
         try {
-            startForeground(NOTIF_ID_RING, buildOngoing(alarmId, title))
+            startForeground(NOTIF_ID_RING, buildOngoing(alarmId, title, en))
         } catch (_: Throwable) {
         }
         val mode = intent?.getStringExtra("sound_mode") ?: "default"
@@ -854,7 +855,7 @@ class RingService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun buildOngoing(alarmId: String, title: String): Notification {
+    private fun buildOngoing(alarmId: String, title: String, en: Boolean = false): Notification {
         val open = Intent(this, AlarmActionReceiver::class.java).apply {
             putExtra("alarm_id", alarmId)
             putExtra("btn", "open")
@@ -878,12 +879,12 @@ class RingService : Service() {
         return NotificationCompat.Builder(this, AlarmNotifier.ensureSilentChannel(this))
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(title)
-            .setContentText("المنبه يرن… اضغط للإيقاف")
+            .setContentText(if (en) "Alarm is ringing… tap to stop" else "المنبه يرن… اضغط للإيقاف")
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(openPi)
-            .addAction(android.R.drawable.ic_media_pause, "إيقاف", stopPi)
+            .addAction(android.R.drawable.ic_media_pause, if (en) "Stop" else "إيقاف", stopPi)
             .build()
     }
 
@@ -984,7 +985,7 @@ class RingService : Service() {
         const val ACTION_STOP = "dev.dioxus.main.RING_STOP"
         const val NOTIF_ID_RING = 7302
 
-        fun start(context: Context, alarmId: String, title: String, mode: String, value: String, loop: Boolean, vibration: String) {
+        fun start(context: Context, alarmId: String, title: String, mode: String, value: String, loop: Boolean, vibration: String, lang: String = "ar") {
             try {
                 val i = Intent(context, RingService::class.java).apply {
                     setAction(ACTION_START)
@@ -994,6 +995,7 @@ class RingService : Service() {
                     putExtra("sound_value", value)
                     putExtra("loop", loop)
                     putExtra("vibration", vibration)
+                    putExtra("ui_lang", lang)
                 }
                 if (Build.VERSION.SDK_INT >= 26) {
                     context.startForegroundService(i)
@@ -1038,7 +1040,7 @@ object AlarmNotifier {
         else -> longArrayOf(0, 500, 300, 500)
     }
 
-    private fun ensureChannel(context: Context, soundMode: String, soundValue: String, vibration: String, soundByService: Boolean): String {
+    private fun ensureChannel(context: Context, soundMode: String, soundValue: String, vibration: String, soundByService: Boolean, en: Boolean): String {
         val soundKey = when (soundMode) {
             "device" -> "dev_" + Integer.toHexString(soundValue.hashCode())
             "custom" -> "cus_" + Integer.toHexString(soundValue.hashCode())
@@ -1050,8 +1052,8 @@ object AlarmNotifier {
         val id = "rn_alarm_${soundKey}_${vibKey}_$alarmFlag"
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(id) == null) {
-            val ch = NotificationChannel(id, "منبهات الملاحظات ($id)", NotificationManager.IMPORTANCE_HIGH)
-            ch.description = "تنبيهات منبهات الملاحظة"
+            val ch = NotificationChannel(id, if (en) "Note alarms ($id)" else "منبهات الملاحظات ($id)", NotificationManager.IMPORTANCE_HIGH)
+            ch.description = if (en) "Note alarm notifications" else "تنبيهات منبهات الملاحظة"
             ch.lockscreenVisibility = Notification.VISIBILITY_PRIVATE
             if (!soundByService) {
                 when (soundMode) {
@@ -1080,6 +1082,8 @@ object AlarmNotifier {
     /** Fire the alarm UI (notification + optional ring service + re-alert). */
     fun fire(context: Context, entry: JSONObject, triggerMs: Long, isRealert: Boolean) {
         val alarmId = entry.optString("id")
+        val lang = entry.optString("ui_lang", "ar")
+        val en = lang == "en"
         val vault = entry.optBoolean("vault", false)
         val alarm = entry.optJSONObject("alarm") ?: JSONObject()
         val title = entry.optString("title", "")
@@ -1098,10 +1102,12 @@ object AlarmNotifier {
         // exact file is used (private app storage isn't readable by the
         // notification daemon).
         val soundByService = ring || soundMode == "custom"
-        val channelId = ensureChannel(context, soundMode, soundValue, vibration, soundByService)
+        val channelId = ensureChannel(context, soundMode, soundValue, vibration, soundByService, en)
 
-        val safeTitle = if (vault) "ملاحظة في الخزنة 🔒" else if (title.isNotBlank()) title else "منبّه ملاحظة"
-        val body = if (vault) "لديك تذكير في ملاحظة مقفلة — افتح التطبيق وأدخل رمز الخزنة" else if (label.isNotBlank()) label else "لديك تذكير"
+        val safeTitle = if (vault) (if (en) "Vault note 🔒" else "ملاحظة في الخزنة 🔒") else if (title.isNotBlank()) title else (if (en) "Note alarm" else "منبّه ملاحظة")
+        val body = if (vault) {
+            if (en) "You have a reminder in a locked note — open the app and enter the vault PIN" else "لديك تذكير في ملاحظة مقفلة — افتح التطبيق وأدخل رمز الخزنة"
+        } else if (label.isNotBlank()) label else (if (en) "You have a reminder" else "لديك تذكير")
 
         val open = Intent(context, AlarmActionReceiver::class.java).apply {
             putExtra("alarm_id", alarmId)
@@ -1144,8 +1150,8 @@ object AlarmNotifier {
             .setAutoCancel(true)
             .setOngoing(ring)
             .setContentIntent(openPi)
-            .addAction(android.R.drawable.checkbox_on_background, "تم", donePi)
-            .addAction(android.R.drawable.ic_lock_idle_alarm, "غفوة", snoozePi)
+            .addAction(android.R.drawable.checkbox_on_background, if (en) "Done" else "تم", donePi)
+            .addAction(android.R.drawable.ic_lock_idle_alarm, if (en) "Snooze" else "غفوة", snoozePi)
 
         if (!vault) {
             try {
@@ -1182,7 +1188,7 @@ object AlarmNotifier {
         }
 
         if (soundByService && !isRealert) {
-            RingService.start(context, alarmId, safeTitle, soundMode, soundValue, ring, vibration)
+            RingService.start(context, alarmId, safeTitle, soundMode, soundValue, ring, vibration, lang)
         }
 
         // Re-alert until acknowledged.

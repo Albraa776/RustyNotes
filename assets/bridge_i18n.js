@@ -495,7 +495,13 @@
     "تدرج اللون": "Hue",
     "التشبع": "Saturation",
     "السطوع": "Brightness",
-    "تطبيق": "Apply"
+    "تطبيق": "Apply",
+    "تعذّر فتح منتقي الملفات": "Could not open the file picker",
+    "تعذّر فتح نافذة الحفظ": "Could not open the save dialog",
+    "لم يتم اختيار ملف": "No file selected",
+    "تعذّر قراءة الملف المحدد": "Could not read the selected file",
+    "تعذّر حفظ الملف": "Could not save the file",
+    "ملف": "File"
   };
 
 // RustyNotes — UI language engine (Arabic source → English).

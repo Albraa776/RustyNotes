@@ -588,6 +588,7 @@ pub fn reschedule_os_alarms() {
 
     // Note alarms → JSON list for Kotlin (includes the full alarm data so the
     // receivers can build notifications without calling back into Rust).
+    let ui_lang = if settings.locale == "en" { "en" } else { "ar" };
     let notes = store().list_notes().unwrap_or_default();
     let upcoming = store().upcoming_alarms(now).unwrap_or_default();
     let mut entries: Vec<serde_json::Value> = Vec::new();
@@ -609,6 +610,7 @@ pub fn reschedule_os_alarms() {
             "vault": u.vault,
             "title": title,
             "alarm": alarm_val,
+            "ui_lang": ui_lang,
         }));
     }
     let json = serde_json::to_string(&entries).unwrap_or_else(|_| "[]".to_string());
